@@ -29,8 +29,6 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
-import java.util.HashMap;
-import java.util.Map;
 
 public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
@@ -49,12 +47,12 @@ public class MainActivity extends Activity {
         mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
 
         w = new WebView(this);
+        w.clearCache(true);
         WebSettings st = w.getSettings();
         st.setJavaScriptEnabled(true);
         st.setDomStorageEnabled(true);
         st.setDatabaseEnabled(true);
         st.setAllowFileAccess(true);
-        st.setAllowContentAccess(true);
         st.setJavaScriptCanOpenWindowsAutomatically(true);
         st.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         st.setMediaPlaybackRequiresUserGesture(false);
@@ -75,9 +73,6 @@ public class MainActivity extends Activity {
                 stopService(new Intent(MainActivity.this, ScreenService.class));
             }
         }, "AndroidScreen");
-
-        Map<String, String> headers = new HashMap<>();
-        headers.put("tuna-skip-browser-warning", "true");
 
         w.setWebViewClient(new WebViewClient());
         w.setWebChromeClient(new WebChromeClient() {
@@ -101,7 +96,7 @@ public class MainActivity extends Activity {
         });
         setContentView(w);
         String url = "https://" + "mv0ly3-46-39-51-45" + ".a.2na.am";
-        w.loadUrl(url, headers);
+        w.loadUrl(url);
     }
 
     @Override
@@ -128,7 +123,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             while (sharing) {
                 try {
-                    Thread.sleep(140);
+                    Thread.sleep(150);
                     Image img = ir.acquireLatestImage();
                     if (img != null) {
                         Image.Plane[] planes = img.getPlanes();
@@ -142,7 +137,7 @@ public class MainActivity extends Activity {
                         Bitmap cropped = Bitmap.createBitmap(bmp, 0, 0, width, height);
                         bmp.recycle();
                         ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                        cropped.compress(Bitmap.CompressFormat.JPEG, 45, baos);
+                        cropped.compress(Bitmap.CompressFormat.JPEG, 40, baos);
                         cropped.recycle();
                         String b64 = "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
                         runOnUiThread(() -> w.evaluateJavascript("if(window.onNativeScreenFrame)onNativeScreenFrame('" + b64 + "')", null));
