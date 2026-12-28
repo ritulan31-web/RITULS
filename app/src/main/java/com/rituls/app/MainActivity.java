@@ -1,6 +1,7 @@
 package com.rituls.app;
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -19,10 +20,10 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
+import android.webkit.JsResult;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
-import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -51,8 +52,13 @@ public class MainActivity extends Activity {
         WebSettings st = w.getSettings();
         st.setJavaScriptEnabled(true);
         st.setDomStorageEnabled(true);
+        st.setDatabaseEnabled(true);
         st.setAllowFileAccess(true);
+        st.setAllowContentAccess(true);
+        st.setJavaScriptCanOpenWindowsAutomatically(true);
+        st.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         st.setMediaPlaybackRequiresUserGesture(false);
+
         w.addJavascriptInterface(new Object() {
             @JavascriptInterface
             public void startScreen() {
@@ -73,16 +79,15 @@ public class MainActivity extends Activity {
         Map<String, String> headers = new HashMap<>();
         headers.put("tuna-skip-browser-warning", "true");
 
-        w.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
-                view.loadUrl(req.getUrl().toString(), headers);
-                return true;
-            }
-        });
+        w.setWebViewClient(new WebViewClient());
         w.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); }
+            @Override
+            public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
+                new AlertDialog.Builder(MainActivity.this).setMessage(message).setPositiveButton("OK", (d, w) -> result.confirm()).setCancelable(false).show();
+                return true;
+            }
             @Override
             public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
