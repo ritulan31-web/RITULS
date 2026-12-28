@@ -2,6 +2,7 @@ package com.rituls.app;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -18,15 +19,19 @@ import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.util.Base64;
+import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
 import android.webkit.JsResult;
 import android.webkit.PermissionRequest;
+import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 
@@ -39,6 +44,7 @@ public class MainActivity extends Activity {
     private ImageReader ir;
     private AudioRecord ar;
     private volatile boolean sharing = false;
+    private long lastBackTime = 0;
 
     @Override
     protected void onCreate(Bundle s) {
@@ -74,6 +80,20 @@ public class MainActivity extends Activity {
             }
         }, "AndroidScreen");
 
+        w.setDownloadListener(new DownloadListener() {
+            @Override
+            public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
+                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                String fileName = URLUtil.guessFileName(url, contentDisposition, mimetype);
+                req.setTitle(fileName);
+                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
+                DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                if (dm != null) dm.enqueue(req);
+                Toast.makeText(getApplicationContext(), "Скачивание: " + fileName, Toast.LENGTH_SHORT).show();
+            }
+        });
+
         w.setWebViewClient(new WebViewClient());
         w.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -96,9 +116,22 @@ public class MainActivity extends Activity {
         });
         setContentView(w);
         String url = "https://" + "rapid-forest-1252" + ".a.tuna.free";
-
-
         w.loadUrl(url);
+    }
+
+    @Override
+    public void onBackPressed() {
+        w.evaluateJavascript("if(window.goBackAndroid)goBackAndroid()", val -> {
+            if ("true".equals(val)) return;
+            if (w.canGoBack()) { w.goBack(); return; }
+            long now = System.currentTimeMillis();
+            if (now - lastBackTime < 2000) {
+                moveTaskToBack(true);
+            } else {
+                lastBackTime = now;
+                Toast.makeText(this, "Нажми ещё раз, чтобы свернуть", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     @Override
