@@ -96,6 +96,12 @@ public class MainActivity extends Activity {
 
         w.setWebViewClient(new WebViewClient());
         w.setWebChromeClient(new WebChromeClient() {
+                        @Override
+            public Bitmap getDefaultVideoPoster() {
+                return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+            }
+
+
             @Override
             public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); }
             @Override
