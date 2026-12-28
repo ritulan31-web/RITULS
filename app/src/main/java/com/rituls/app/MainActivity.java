@@ -95,7 +95,9 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(w);
-        String url = "https://" + "mv0ly3-46-39-51-45" + ".a.2na.am";
+        String url = "https://" + "rapid-forest-1252" + ".a.tuna.free";
+
+
         w.loadUrl(url);
     }
 
