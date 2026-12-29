@@ -71,6 +71,8 @@ public class MainActivity extends Activity {
         st.setJavaScriptEnabled(true);
         st.setDomStorageEnabled(true);
         st.setDatabaseEnabled(true);
+        st.setAllowFileAccessFromFileURLs(true);
+st.setAllowUniversalAccessFromFileURLs(true);
         st.setAllowFileAccess(true);
         st.setJavaScriptCanOpenWindowsAutomatically(true);
         st.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
@@ -183,7 +185,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(w);
-        w.loadUrl(baseUrl);
+w.loadUrl("file:///android_asset/ui_apk.html");
     }
 
     @Override
