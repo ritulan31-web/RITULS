@@ -1,5 +1,4 @@
 package com.rituls.app;
-
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -41,176 +40,178 @@ import androidx.core.content.FileProvider;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.nio.ByteBuffer;
-
+import java.util.HashMap;
+import java.util.Map;
 public class MainActivity extends Activity {
-    private ValueCallback<Uri[]> fileCallback;
-    private WebView w;
-    private MediaProjectionManager mpm;
-    private MediaProjection mp;
-    private VirtualDisplay vd;
-    private ImageReader ir;
-    private AudioRecord ar;
-    private volatile boolean sharing = false;
-    private long lastBackTime = 0;
-
-    @Override
-    protected void onCreate(Bundle s) {
-        super.onCreate(s);
-        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA}, 1);
-        mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
-
-        w = new WebView(this);
-        w.clearCache(true);
-        WebSettings st = w.getSettings();
-        st.setJavaScriptEnabled(true);
-        st.setDomStorageEnabled(true);
-        st.setDatabaseEnabled(true);
-        st.setAllowFileAccess(true);
-        st.setJavaScriptCanOpenWindowsAutomatically(true);
-        st.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-        st.setMediaPlaybackRequiresUserGesture(false);
-
-        w.addJavascriptInterface(new Object() {
-            @JavascriptInterface
-            public void startScreen() {
-                startForegroundService(new Intent(MainActivity.this, ScreenService.class));
-                startActivityForResult(mpm.createScreenCaptureIntent(), 200);
-            }
-            @JavascriptInterface
-            public void stopScreen() {
-                sharing = false;
-                if (vd != null) { vd.release(); vd = null; }
-                if (ir != null) { ir.close(); ir = null; }
-                if (ar != null) { try { ar.stop(); ar.release(); } catch (Exception ignored) {} ar = null; }
-                if (mp != null) { mp.stop(); mp = null; }
-                stopService(new Intent(MainActivity.this, ScreenService.class));
-            }
-            @JavascriptInterface
-            public void vibrate(int ms) {
-                Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
-                if (v != null) v.vibrate(ms);
-            }
-        }, "AndroidScreen");
-
-        w.setDownloadListener(new DownloadListener() {
-            @Override
-            public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
-                String fileName = URLUtil.guessFileName(url, contentDisposition, mimetype);
-                File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-                File target = new File(dir, fileName);
-                if (target.exists() && fileName.endsWith(".apk")) target.delete();
-
-                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
-                req.setTitle(fileName);
-                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
-                DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-                if (dm == null) return;
-                long dlId = dm.enqueue(req);
-                Toast.makeText(getApplicationContext(), "Скачивание: " + fileName, Toast.LENGTH_SHORT).show();
-
-                if (fileName.endsWith(".apk")) {
-                    registerReceiver(new BroadcastReceiver() {
-                        @Override
-                        public void onReceive(Context c, Intent i) {
-                            long id = i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
-                            if (id == dlId) {
-                                try { unregisterReceiver(this); } catch (Exception ignored) {}
-                                File apkFile = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), fileName);
-                                Uri apkUri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", apkFile);
-                                Intent install = new Intent(Intent.ACTION_VIEW);
-                                install.setDataAndType(apkUri, "application/vnd.android.package-archive");
-                                install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                                startActivity(install);
-                            }
-                        }
-                    }, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Build.VERSION.SDK_INT >= 33 ? Context.RECEIVER_EXPORTED : 0);
-                }
-            }
-        });
-
-        w.setWebViewClient(new WebViewClient());
-        w.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public Bitmap getDefaultVideoPoster() {
-                return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
-            }
-            @Override
-            public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); }
-            @Override
-            public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
-                new AlertDialog.Builder(MainActivity.this).setMessage(message).setPositiveButton("OK", (d, w) -> result.confirm()).setCancelable(false).show();
-                return true;
-            }
-            @Override
-            public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> cb, FileChooserParams params) {
-                if (fileCallback != null) fileCallback.onReceiveValue(null);
-                fileCallback = cb;
-                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
-                startActivityForResult(Intent.createChooser(i, "Выбери файл"), 100);
-                return true;
-            }
-        });
-        setContentView(w);
-        String url = "https://" + "rapid-forest-1252" + ".a.tuna.free";
-        w.loadUrl(url);
-    }
-
-    @Override
-    public void onBackPressed() {
-        w.evaluateJavascript("if(window.goBackAndroid)goBackAndroid()", val -> {
-            if ("true".equals(val)) return;
-            if (w.canGoBack()) { w.goBack(); return; }
-            long now = System.currentTimeMillis();
-            if (now - lastBackTime < 2000) {
-                moveTaskToBack(true);
-            } else {
-                lastBackTime = now;
-                Toast.makeText(this, "Нажми ещё раз, чтобы свернуть", Toast.LENGTH_SHORT).show();
-            }
-        });
-    }
-
-    @Override
-    protected void onActivityResult(int req, int res, Intent data) {
-        if (req == 100 && fileCallback != null) {
-            Uri[] r = (res == Activity.RESULT_OK && data != null && data.getData() != null) ? new Uri[]{data.getData()} : null;
-            fileCallback.onReceiveValue(r);
-            fileCallback = null;
-        }
-        if (req == 200 && res == Activity.RESULT_OK && data != null) {
-            mp = mpm.getMediaProjection(res, data);
-            beginCapture();
-        }
-        super.onActivityResult(req, res, data);
-    }
-
-    private void beginCapture() {
-        sharing = true;
-        int width = 360, height = 640;
-        ir = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
-        vd = mp.createVirtualDisplay("RITULS_SCR", width, height, 160,
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, ir.getSurface(), null, null);
-
-        new Thread(() -> {
-            while (sharing) {
-                try {
-                    Thread.sleep(150);
-                    Image img = ir.acquireLatestImage();
-                    if (img != null) {
-                        Image.Plane[] planes = img.getPlanes();
-                        ByteBuffer buf = planes[0].getBuffer();
-                        int pixelStride = planes[0].getPixelStride();
-                        int rowStride = planes[0].getRowStride();
-                        int rowPadding = rowStride - pixelStride * width;
-                        Bitmap bmp = Bitmap.createBitmap(width + rowPadding / pixelStride, height, Bitmap.Config.ARGB_8888);
-                        bmp.copyPixelsFromBuffer(buf);
-                        img.close();
-                        Bitmap cropped = Bitmap.createBitmap(bmp, 0, 0, width, height);
-                        bmp.recycle();
-                        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+private ValueCallback<Uri[]> fileCallback;
+private WebView w;
+private MediaProjectionManager mpm;
+private MediaProjection mp;
+private VirtualDisplay vd;
+private ImageReader ir;
+private AudioRecord ar;
+private volatile boolean sharing = false;
+private long lastBackTime = 0;
+@Override
+protected void onCreate(Bundle s) {
+super.onCreate(s);
+requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA}, 1);
+mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+w = new WebView(this);
+w.setBackgroundColor(0xFF0F172A);
+WebSettings st = w.getSettings();
+st.setJavaScriptEnabled(true);
+st.setDomStorageEnabled(true);
+st.setDatabaseEnabled(true);
+st.setAllowFileAccess(true);
+st.setJavaScriptCanOpenWindowsAutomatically(true);
+st.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+st.setMediaPlaybackRequiresUserGesture(false);
+w.addJavascriptInterface(new Object() {
+@JavascriptInterface
+public void startScreen() {
+startForegroundService(new Intent(MainActivity.this, ScreenService.class));
+startActivityForResult(mpm.createScreenCaptureIntent(), 200);
+}
+@JavascriptInterface
+public void stopScreen() {
+sharing = false;
+if (vd != null) { vd.release(); vd = null; }
+if (ir != null) { ir.close(); ir = null; }
+if (ar != null) { try { ar.stop(); ar.release(); } catch (Exception ignored) {} ar = null; }
+if (mp != null) { mp.stop(); mp = null; }
+stopService(new Intent(MainActivity.this, ScreenService.class));
+}
+@JavascriptInterface
+public void vibrate(int ms) {
+Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+if (v != null) v.vibrate(ms);
+}
+}, "AndroidScreen");
+w.setDownloadListener(new DownloadListener() {
+@Override
+public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
+String fileName = URLUtil.guessFileName(url, contentDisposition, mimetype);
+File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+File target = new File(dir, fileName);
+if (target.exists() && fileName.endsWith(".apk")) target.delete();
+DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+req.setTitle(fileName);
+req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
+DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+if (dm == null) return;
+long dlId = dm.enqueue(req);
+Toast.makeText(getApplicationContext(), "Скачивание: " + fileName, Toast.LENGTH_SHORT).show();
+if (fileName.endsWith(".apk")) {
+registerReceiver(new BroadcastReceiver() {
+@Override
+public void onReceive(Context c, Intent i) {
+long id = i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+if (id == dlId) {
+try { unregisterReceiver(this); } catch (Exception ignored) {}
+File apkFile = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), fileName);
+Uri apkUri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", apkFile);
+Intent install = new Intent(Intent.ACTION_VIEW);
+install.setDataAndType(apkUri, "application/vnd.android.package-archive");
+install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+startActivity(install);
+}
+}
+}, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Build.VERSION.SDK_INT >= 33 ? Context.RECEIVER_EXPORTED : 0);
+}
+}
+});
+w.setWebViewClient(new WebViewClient() {
+@Override
+public void onPageFinished(WebView view, String url) {
+super.onPageFinished(view, url);
+view.evaluateJavascript("(function(){var b=document.querySelector('button,a');if(document.body&&document.body.innerText.indexOf('собираетесь посетить')!==-1&&b)b.click();})();", null);
+}
+@Override
+public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
+view.postDelayed(() -> view.loadUrl(failingUrl), 1500);
+}
+});
+w.setWebChromeClient(new WebChromeClient() {
+@Override
+public Bitmap getDefaultVideoPoster() {
+return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+}
+@Override
+public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); }
+@Override
+public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
+new AlertDialog.Builder(MainActivity.this).setMessage(message).setPositiveButton("OK", (d, w) -> result.confirm()).setCancelable(false).show();
+return true;
+}
+@Override
+public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> cb, FileChooserParams params) {
+if (fileCallback != null) fileCallback.onReceiveValue(null);
+fileCallback = cb;
+Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+i.addCategory(Intent.CATEGORY_OPENABLE);
+i.setType("/");
+startActivityForResult(Intent.createChooser(i, "Выбери файл"), 100);
+return true;
+}
+});
+setContentView(w);
+String url = "https://" + "rapid-forest-1252" + ".a.tuna.free";
+Map<String, String> headers = new HashMap<>();
+headers.put("tuna-skip-browser-warning", "true");
+w.loadUrl(url, headers);
+}
+@Override
+public void onBackPressed() {
+w.evaluateJavascript("if(window.goBackAndroid)goBackAndroid()", val -> {
+if ("true".equals(val)) return;
+if (w.canGoBack()) { w.goBack(); return; }
+long now = System.currentTimeMillis();
+if (now - lastBackTime < 2000) {
+moveTaskToBack(true);
+} else {
+lastBackTime = now;
+Toast.makeText(this, "Нажми ещё раз, чтобы свернуть", Toast.LENGTH_SHORT).show();
+}
+});
+}
+@Override
+protected void onActivityResult(int req, int res, Intent data) {
+if (req == 100 && fileCallback != null) {
+Uri[] r = (res == Activity.RESULT_OK && data != null && data.getData() != null) ? new Uri[]{data.getData()} : null;
+fileCallback.onReceiveValue(r);
+fileCallback = null;
+}
+if (req == 200 && res == Activity.RESULT_OK && data != null) {
+mp = mpm.getMediaProjection(res, data);
+beginCapture();
+}
+super.onActivityResult(req, res, data);
+}
+private void beginCapture() {
+sharing = true;
+int width = 360, height = 640;
+ir = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
+vd = mp.createVirtualDisplay("RITULS_SCR", width, height, 160,
+DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, ir.getSurface(), null, null);
+new Thread(() -> {
+while (sharing) {
+try {
+Thread.sleep(150);
+Image img = ir.acquireLatestImage();
+if (img != null) {
+Image.Plane[] planes = img.getPlanes();
+ByteBuffer buf = planes[0].getBuffer();
+int pixelStride = planes[0].getPixelStride();
+int rowStride = planes[0].getRowStride();
+int rowPadding = rowStride - pixelStride * width;
+Bitmap bmp = Bitmap.createBitmap(width + rowPadding / pixelStride, height, Bitmap.Config.ARGB_8888);
+bmp.copyPixelsFromBuffer(buf);
+img.close();
+Bitmap cropped = Bitmap.createBitmap(bmp, 0, 0, width, height);
+bmp.recycle();
+ByteArrayOutputStream baos = new ByteArrayOutputStream();
 cropped.compress(Bitmap.CompressFormat.JPEG, 40, baos);
 cropped.recycle();
 String b64 = "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
