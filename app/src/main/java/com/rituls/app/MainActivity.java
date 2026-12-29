@@ -1,4 +1,5 @@
 package com.rituls.app;
+import android.os.Vibrator;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -77,7 +78,13 @@ public class MainActivity extends Activity {
                 if (ar != null) { try { ar.stop(); ar.release(); } catch (Exception ignored) {} ar = null; }
                 if (mp != null) { mp.stop(); mp = null; }
                 stopService(new Intent(MainActivity.this, ScreenService.class));
+            }            @JavascriptInterface
+            public void vibrate(int ms) {
+                Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                if (v != null) v.vibrate(ms);
             }
+
+
         }, "AndroidScreen");
 
         w.setDownloadListener(new DownloadListener() {
