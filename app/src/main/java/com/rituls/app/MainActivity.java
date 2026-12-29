@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
 import android.hardware.display.DisplayManager;
@@ -40,8 +41,6 @@ import androidx.core.content.FileProvider;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.nio.ByteBuffer;
-import java.util.HashMap;
-import java.util.Map;
 public class MainActivity extends Activity {
 private ValueCallback<Uri[]> fileCallback;
 private WebView w;
@@ -57,6 +56,11 @@ protected void onCreate(Bundle s) {
 super.onCreate(s);
 requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA}, 1);
 mpm = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+SharedPreferences prefs = getSharedPreferences("rituls_prefs", MODE_PRIVATE);
+boolean isFirstLaunch = prefs.getBoolean("first_launch", true);
+if (isFirstLaunch) {
+prefs.edit().putBoolean("first_launch", false).apply();
+}
 w = new WebView(this);
 w.setBackgroundColor(0xFF0F172A);
 WebSettings st = w.getSettings();
@@ -126,7 +130,12 @@ w.setWebViewClient(new WebViewClient() {
 @Override
 public void onPageFinished(WebView view, String url) {
 super.onPageFinished(view, url);
-view.evaluateJavascript("(function(){var b=document.querySelector('button,a');if(document.body&&document.body.innerText.indexOf('собираетесь посетить')!==-1&&b)b.click();})();", null);
+if (!isFirstLaunch) {
+view.postDelayed(() -> view.evaluateJavascript(
+"(function(){var els=document.querySelectorAll('button,a,input');for(var i=0;i<els.length;i++){if((els[i].innerText||els[i].value||'').indexOf('Посетить')!==-1){els[i].click();break;}}})();",
+null
+), 300);
+}
 }
 @Override
 public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
@@ -158,9 +167,7 @@ return true;
 });
 setContentView(w);
 String url = "https://" + "rapid-forest-1252" + ".a.tuna.free";
-Map<String, String> headers = new HashMap<>();
-headers.put("tuna-skip-browser-warning", "true");
-w.loadUrl(url, headers);
+w.loadUrl(url);
 }
 @Override
 public void onBackPressed() {
