@@ -27,7 +27,43 @@ button{background:#2563eb;color:#fff;font-weight:bold;cursor:pointer}.g{backgrou
 #mi{flex:1;background:#0f172a;color:#fff;border:1px solid #334155;padding:10px;border-radius:8px;font-size:15px;outline:none;min-height:40px;max-height:100px;overflow-y:auto}#mi:empty::before{content:"Текст или вставь фото...";color:#64748b}
 .v-wrap{position:relative;width:100%;height:260px;background:#000;border-radius:10px;overflow:hidden;display:none}#rvid{width:100%;height:100%;object-fit:contain}#lvid{position:absolute;right:8px;top:8px;width:85px;height:115px;object-fit:cover;border-radius:8px;border:2px solid #2563eb;background:#111}
 @media(max-width:650px){#side{width:100%}#side.hid,#main.hid{display:none}#bk{display:inline-block}}
-</style></head><body onclick="hideCtx()">
+</style>
+<style id="rituls-custom-theme">
+:root {
+  --c-side: #808080;
+  --c-active: #f97316;
+  --c-msg: #facc15;
+  --c-input: #0ea5e9;
+}
+body {
+  background: #0a0a0c url('bg.png') center/cover no-repeat fixed !important;
+}
+#side, .side, [id*="side"] {
+  background: var(--c-side) !important;
+  border-radius: 0 38px 38px 0 !important;
+  box-shadow: 4px 0 24px rgba(0,0,0,0.6) !important;
+}
+.act, .active, [style*="border-left"] {
+  border: 2.5px solid var(--c-active) !important;
+  border-radius: 12px !important;
+}
+.msg.me, .m.me, [class*="me"] {
+  background: var(--c-msg) !important;
+  color: #111827 !important;
+  border-radius: 16px !important;
+}
+#bar, .bar, #inbar {
+  background: var(--c-input) !important;
+  border-radius: 16px !important;
+  margin: 8px 14px 12px 14px !important;
+  border: none !important;
+}
+#brandImg, #gearBtn {
+  filter: none !important;
+  mix-blend-mode: normal !important;
+}
+</style>
+</head><body onclick="hideCtx()">
 <div id="spl" style="position:fixed;inset:0;background:#0f172a url('icon.png') center/140px no-repeat;z-index:999;display:flex;align-items:center;justify-content:center;transition:opacity .4s">
   <video id="splv" autoplay muted playsinline preload="auto" style="width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .15s"></video>
 </div>
@@ -54,7 +90,18 @@ button{background:#2563eb;color:#fff;font-weight:bold;cursor:pointer}.g{backgrou
 <div id="delModal" class="ov" style="display:none;background:rgba(0,0,0,.8)"><div class="box" style="text-align:center"><h3>Удалить сообщение?</h3><button class="r" onclick="execDel('all')">🗑️ Удалить у всех</button><button class="s" onclick="execDel('me')">Удалить только у себя</button><button class="s" style="background:transparent;border:1px solid #475569" onclick="delModal.style.display='none'">Отмена</button></div></div>
 <div id="fwdModal" class="ov" style="display:none;background:rgba(0,0,0,.8)"><div class="box"><h3>Переслать кому:</h3><div id="fwdList" style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto"></div><button class="s" onclick="fwdModal.style.display='none'">Отмена</button></div></div>
 <div id="log" class="ov"><div class="box"><h2 align="center">RITULS</h2><input id="u" type="text" placeholder="Ник"><input id="p" type="password" placeholder="Пароль"><button onclick="go()">Войти / Создать</button><button id="cb" class="s" style="display:none" onclick="log.style.display='none'">Отмена</button></div></div>
-<div id="set" class="ov" style="display:none;background:rgba(0,0,0,.8)"><div class="box"><h3>Аккаунты (<span id="cu"></span>)</h3><div id="al"></div><button onclick="set.style.display='none';u.value='';p.value='';cb.style.display='block';log.style.display='flex'">+ 2-й аккаунт</button><button id="mtest" class="g" onclick="testMic()">🎤 Тест микрофона</button><div class="meter"><div id="mbar" class="meter-bar"></div></div><div style="display:flex;gap:8px"><button class="r" onclick="logout()">Выйти</button><button class="s" onclick="stopMicTest();set.style.display='none'">Закрыть</button></div></div></div>
+<div id="set" class="ov" style="display:none;background:rgba(0,0,0,.8)"><div class="box"><h3>Аккаунты (<span id="cu"></span>)</h3>
+<div style="margin-top:12px;padding:10px;background:rgba(15,23,42,0.85);border-radius:12px;border:1px solid #334155">
+  <div style="font-weight:bold;margin-bottom:8px;font-size:14px">🎨 Настройка цветов интерфейса</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+    <label style="display:flex;align-items:center;justify-content:space-between;background:#1e293b;padding:6px 8px;border-radius:8px">Панель <input type="color" id="col_side" oninput="setCol('side',this.value)"></label>
+    <label style="display:flex;align-items:center;justify-content:space-between;background:#1e293b;padding:6px 8px;border-radius:8px">Рамка чата <input type="color" id="col_active" oninput="setCol('active',this.value)"></label>
+    <label style="display:flex;align-items:center;justify-content:space-between;background:#1e293b;padding:6px 8px;border-radius:8px">Сообщения <input type="color" id="col_msg" oninput="setCol('msg',this.value)"></label>
+    <label style="display:flex;align-items:center;justify-content:space-between;background:#1e293b;padding:6px 8px;border-radius:8px">Поле ввода <input type="color" id="col_input" oninput="setCol('input',this.value)"></label>
+  </div>
+  <button class="s" style="margin-top:8px;padding:6px;font-size:12px" onclick="resetCols()">Сбросить цвета по умолчанию</button>
+</div>
+<div id="al"></div><button onclick="set.style.display='none';u.value='';p.value='';cb.style.display='block';log.style.display='flex'">+ 2-й аккаунт</button><button id="mtest" class="g" onclick="testMic()">🎤 Тест микрофона</button><div class="meter"><div id="mbar" class="meter-bar"></div></div><div style="display:flex;gap:8px"><button class="r" onclick="logout()">Выйти</button><button class="s" onclick="stopMicTest();set.style.display='none'">Закрыть</button></div></div></div>
 <div id="call" class="ov" style="display:none;background:rgba(0,0,0,.9)"><div class="box" style="text-align:center"><h3 id="ct">Звонок</h3><p id="cst" style="font-size:12px;color:#94a3b8">Ожидание...</p><div id="vw" class="v-wrap"><img id="rvid"><video id="lvid" autoplay muted playsinline></video></div><div id="vctl" style="display:none;gap:6px"><button class="s" onclick="flipCam()">🔄 Камера</button><button id="cToggle" class="s" onclick="toggleCam()">🎥 Камера</button><button id="sToggle" class="s" onclick="toggleScreen()">🖥️ Экран</button></div><div class="meter"><div id="cbar" class="meter-bar"></div></div><div class="vol-row"><span>🔊 Громкость собеседника: <b id="vtxt">70%</b></span><input id="vol" type="range" min="0" max="150" value="70" oninput="setVol(this.value)"></div><div style="display:flex;gap:8px"><button id="ab" class="g" style="display:none" onclick="ans()">Принять</button><button class="r" onclick="end(1)">Сброс</button></div></div></div>
 <div id="side"><div style="padding:12px;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center"><b>RITULS</b><div style="display:flex;gap:4px"><button class="s" style="width:auto;padding:4px 8px" onclick="updApp()" title="Обновить">🔄</button><button class="s" style="width:auto;padding:4px 8px" onclick="oset()">Аккаунты</button></div></div><div id="cl" style="overflow-y:auto;flex:1"></div></div>
 <div id="main" class="hid" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="dropFile(event)"><div style="padding:12px;background:#1e293b;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center"><div style="display:flex;gap:8px;align-items:center"><button id="bk" class="s" style="width:auto;padding:4px 8px" onclick="bk()">←</button><b id="hd">Выбери чат</b></div><div id="cbtns" style="display:none;gap:6px"><button class="g" style="width:auto;padding:4px 10px" onclick="ring(0)">📞</button><button style="width:auto;padding:4px 10px" onclick="ring(1)">📹 Видео</button></div></div><div id="pinBar" onclick="jumpPin()"><span id="pinTxt">📌 Закреплённое сообщение</span><span id="unpinX" style="font-weight:bold;padding:0 4px">✖</span></div><div id="msgs"></div><div id="repBar"><span id="repTxt" style="color:#93c5fd"></span><span style="cursor:pointer;font-weight:bold" onclick="clearRep()">✖</span></div><div id="supBar" style="display:none;padding:8px 10px;background:#0f172a;border-top:1px solid #334155;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:13px;white-space:nowrap;color:#94a3b8">Кому:</span><select id="supTarget" style="padding:6px;font-size:13px;flex:1;min-width:140px"></select><input type="file" id="updPcIn" accept=".exe" style="display:none" onchange="pushUpd('pc',this.files[0]);this.value=''"><input type="file" id="updAndIn" accept=".apk" style="display:none" onchange="pushUpd('android',this.files[0]);this.value=''"><button class="s" style="width:auto;padding:6px 10px;font-size:13px" onclick="updPcIn.click()">💻 Обнова ПК</button><button class="g" style="width:auto;padding:6px 10px;font-size:13px" onclick="updAndIn.click()">📱 Обнова Android</button></div><div id="bar" style="padding:10px;background:#1e293b;display:none;gap:8px;align-items:center"><input type="file" id="fin" style="display:none" onchange="uploadObj(this.files[0]);this.value=''"><button id="fbtn" class="s" style="width:auto;padding:10px 12px" onclick="fin.click()" title="Прикрепить файл">📎</button><div id="mi" contenteditable="true" onpaste="pasteFile(event)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();snd()}"></div><button style="width:auto" onclick="snd()">➤</button></div></div>
@@ -187,4 +234,138 @@ function autoBoot(){
 }
 autoBoot();
 setTimeout(()=>{if(!me)autoBoot();},400);
-</script></body></html>
+</script>
+<script id="rituls-theme-js">
+(function(){
+  const keys = ['side','active','msg','input'];
+  const def = {side:'#808080', active:'#f97316', msg:'#facc15', input:'#0ea5e9'};
+  window.applyCols = function(){
+    keys.forEach(k=>{
+      let v = localStorage.getItem('rituls_col_'+k) || def[k];
+      document.documentElement.style.setProperty('--c-'+k, v);
+      let el = document.getElementById('col_'+k);
+      if(el) el.value = v;
+    });
+  };
+  window.setCol = function(k, v){
+    localStorage.setItem('rituls_col_'+k, v);
+    applyCols();
+  };
+  window.resetCols = function(){
+    keys.forEach(k=>localStorage.removeItem('rituls_col_'+k));
+    applyCols();
+  };
+  applyCols();
+  setInterval(()=>{
+    document.querySelectorAll('button').forEach(b=>{
+      if(b.innerText && b.innerText.includes('Аккаунты')){
+        b.style.display = 'none';
+      }
+    });
+    document.querySelectorAll('div,span,b,h1,h2,h3').forEach(el=>{
+      if(el.children.length===0 && el.innerText && el.innerText.trim()==='RITULS'){
+        el.innerHTML = '<img src="/brand.png" style="height:34px;width:auto;vertical-align:middle" alt="RitulS">';
+        if(el.closest('#side') && !document.getElementById('gearBtn')){
+          let g = document.createElement('img');
+          g.id = 'gearBtn';
+          g.src = 'gear_icon.png';
+          g.title = 'Настройки';
+          g.style.cssText = 'width:28px;height:28px;min-width:28px;object-fit:contain;cursor:pointer;margin-left:10px;vertical-align:middle';
+          g.onclick = function(){ if(typeof oset==='function') oset(); };
+          el.parentElement.appendChild(g);
+        }
+      }
+    });
+  }, 400);
+})();
+</script>
+
+
+
+<script id="rituls-reply-anim">
+(function(){
+  window.smoothJump = function(el){
+    if(!el) return;
+    let box = el.parentElement;
+    while(box && box !== document.body && box.scrollHeight <= box.clientHeight){
+      box = box.parentElement;
+    }
+    if(!box || box === document.body){
+      el.scrollIntoView({behavior:'smooth', block:'center'});
+      return;
+    }
+    const start = box.scrollTop;
+    const rectEl = el.getBoundingClientRect();
+    const rectBox = box.getBoundingClientRect();
+    const end = start + (rectEl.top - rectBox.top) - (box.clientHeight / 2) + (el.clientHeight / 2);
+    const dist = end - start;
+    const dur = 1000;
+    let t0 = null;
+    function anim(ts){
+      if(!t0) t0 = ts;
+      const p = Math.min((ts - t0) / dur, 1);
+      const ease = p < 0.5 ? 2*p*p : 1 - Math.pow(-2*p + 2, 2)/2;
+      box.scrollTop = start + dist * ease;
+      if(p < 1) requestAnimationFrame(anim);
+      else {
+        const old = el.style.outline;
+        el.style.outline = '3px solid #f97316';
+        setTimeout(()=>{ el.style.outline = old; }, 1200);
+      }
+    }
+    requestAnimationFrame(anim);
+  };
+
+  setInterval(()=>{
+    document.querySelectorAll('div, span').forEach(el=>{
+      if(el.dataset.qDone) return;
+      const txt = (el.innerText || '').trim();
+      // Ищем именно плашку цитаты (например "ritulan: 📷 Фото" или любой ответ с левой полоской)
+      const isQuote = (el.style && el.style.borderLeft && el.children.length <= 2 && txt.includes(':')) ||
+                      (el.className && typeof el.className === 'string' && el.className.includes('rep') && txt.includes(':'));
+      if(!isQuote) return;
+      el.dataset.qDone = '1';
+      el.style.cursor = 'pointer';
+
+      // Находим родительский пузырь текущего сообщения и все сообщения в чате
+      let curMsg = el.parentElement;
+      while(curMsg && curMsg.parentElement && curMsg.parentElement.children.length < 2){
+        curMsg = curMsg.parentElement;
+      }
+      const list = curMsg && curMsg.parentElement ? Array.from(curMsg.parentElement.children) : [];
+      const curIdx = list.indexOf(curMsg);
+
+      const parts = txt.split(':');
+      const author = parts[0].trim();
+      const body = parts.slice(1).join(':').trim();
+
+      let foundMsg = null;
+      for(let i = curIdx - 1; i >= 0; i--){
+        const mText = list[i].innerText || '';
+        if(body.includes('Фото')){
+          const img = list[i].querySelector('img:not(#brandImg):not(#gearBtn)');
+          if(img && img.src){
+            foundMsg = list[i];
+            const thumb = document.createElement('img');
+            thumb.src = img.src;
+            thumb.style.cssText = 'width:34px;height:34px;object-fit:cover;border-radius:6px;margin-right:8px;vertical-align:middle';
+            el.style.display = 'inline-flex';
+            el.style.alignItems = 'center';
+            el.prepend(thumb);
+            break;
+          }
+        } else if(body && mText.includes(body) && mText.includes(author)){
+          foundMsg = list[i];
+          break;
+        }
+      }
+
+      el.onclick = function(ev){
+        ev.stopPropagation();
+        if(foundMsg) smoothJump(foundMsg);
+      };
+    });
+  }, 400);
+})();
+</script>
+</body></html>
