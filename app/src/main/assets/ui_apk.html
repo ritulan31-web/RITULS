@@ -1,0 +1,190 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="manifest" href="/manifest.json"><title>RITULS</title><style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}body{background:#0f172a;color:#fff;height:100dvh;display:flex;overflow:hidden}
+.ov{position:fixed;inset:0;background:#0f172a;display:flex;align-items:center;justify-content:center;z-index:10;padding:15px}
+.box{background:#1e293b;padding:20px;border-radius:14px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:10px}
+input[type=text],input[type=password],select,button{padding:10px;border-radius:8px;border:none;font-size:15px;width:100%}
+input[type=text],input[type=password],select{background:#0f172a;color:#fff;border:1px solid #334155}input[type=range]{width:100%;accent-color:#2563eb;cursor:pointer}
+button{background:#2563eb;color:#fff;font-weight:bold;cursor:pointer}.g{background:#16a34a}.r{background:#dc2626}.s{background:#334155}
+#side{width:250px;background:#1e293b;border-right:1px solid #334155;display:flex;flex-direction:column}
+.it{padding:12px;cursor:pointer;border-bottom:1px solid #334155;display:flex;align-items:center;gap:8px}.it.act{background:#2563eb}
+.dot{width:8px;height:8px;border-radius:50%;background:#64748b}.dot.on{background:#22c55e}
+#main{flex:1;display:flex;flex-direction:column;height:100dvh;position:relative}
+#main.drag::after{content:"Отпусти файл, чтобы отправить";position:absolute;inset:10px;background:rgba(37,99,235,.85);border:2px dashed #fff;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:bold;z-index:5}
+#pinBar{display:none;background:#172554;border-bottom:1px solid #2563eb;padding:8px 14px;font-size:13px;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}
+#msgs{flex:1;overflow-y:auto;padding:15px;display:flex;flex-direction:column;gap:8px}
+.m{background:#1e293b;padding:10px 14px;border-radius:12px;max-width:80%;align-self:flex-start;word-break:break-word;user-select:none}.m.me{background:#2563eb;align-self:flex-end}
+.m.glob{background:#422006;border:1px solid #f59e0b;align-self:stretch;max-width:100%}
+.m-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px;opacity:.75;margin-bottom:3px}
+.rep-box{background:rgba(0,0,0,.28);border-left:3px solid #93c5fd;padding:4px 8px;border-radius:4px;font-size:12px;margin-bottom:5px;opacity:.9}
+.badge{display:inline-block;font-size:11px;padding:2px 6px;border-radius:5px;background:#0f172a;color:#fbbf24;margin-bottom:4px;font-weight:bold}
+.m img,.m video{max-width:100%;max-height:260px;border-radius:8px;margin-top:6px;display:block}
+.m a.fl{display:inline-block;margin-top:6px;padding:8px 12px;background:#0f172a;color:#60a5fa;border-radius:8px;text-decoration:none;font-size:14px;font-weight:bold}
+#ctx{position:fixed;display:none;flex-direction:column;background:#1e293b;border:1px solid #475569;border-radius:10px;padding:5px;z-index:50;min-width:170px;box-shadow:0 10px 25px rgba(0,0,0,.6)}
+.c-it{padding:9px 12px;border-radius:7px;cursor:pointer;font-size:14px;display:flex;align-items:center;gap:8px}.c-it:hover{background:#334155}.c-it.red{color:#f87171}
+#repBar{display:none;background:#1e293b;border-top:1px solid #334155;padding:7px 12px;font-size:13px;align-items:center;justify-content:space-between;gap:8px}
+#bk{display:none}.meter{height:8px;background:#0f172a;border-radius:4px;overflow:hidden}.meter-bar{height:100%;width:0%;background:#22c55e;transition:width .05s}
+.vol-row{display:flex;flex-direction:column;gap:4px;background:#0f172a;padding:8px 10px;border-radius:8px;font-size:13px;text-align:left}
+#mi{flex:1;background:#0f172a;color:#fff;border:1px solid #334155;padding:10px;border-radius:8px;font-size:15px;outline:none;min-height:40px;max-height:100px;overflow-y:auto}#mi:empty::before{content:"Текст или вставь фото...";color:#64748b}
+.v-wrap{position:relative;width:100%;height:260px;background:#000;border-radius:10px;overflow:hidden;display:none}#rvid{width:100%;height:100%;object-fit:contain}#lvid{position:absolute;right:8px;top:8px;width:85px;height:115px;object-fit:cover;border-radius:8px;border:2px solid #2563eb;background:#111}
+@media(max-width:650px){#side{width:100%}#side.hid,#main.hid{display:none}#bk{display:inline-block}}
+</style></head><body onclick="hideCtx()">
+<div id="spl" style="position:fixed;inset:0;background:#0f172a url('icon.png') center/140px no-repeat;z-index:999;display:flex;align-items:center;justify-content:center;transition:opacity .4s">
+  <video id="splv" autoplay muted playsinline preload="auto" style="width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .15s"></video>
+</div>
+<script>
+(async()=>{
+  let url=(window.innerHeight>window.innerWidth?"splash_mob.mp4":"splash.mp4"), done=false;
+  function hideSpl(){if(done)return;done=true;if(spl){spl.style.opacity="0";setTimeout(()=>{if(spl)spl.remove();},400);}}
+  let guard=setTimeout(hideSpl,1200);
+  function showVid(){clearTimeout(guard);splv.style.opacity="1";splv.play().catch(()=>{});setTimeout(hideSpl,6000);}
+  splv.onloadeddata=showVid; splv.onplaying=showVid; splv.onended=hideSpl; splv.onerror=hideSpl;
+  try{
+    let c=await caches.open("rituls-splash-v1"), res=await c.match(url);
+    if(!res){
+      let r=await fetch(url);
+      if(r.ok){await c.put(url,r.clone());let b=await r.blob();splv.src=URL.createObjectURL(b);}
+      else{splv.src=url;}
+    }else{
+      let b=await res.blob();splv.src=URL.createObjectURL(b);
+    }
+  }catch(e){splv.src=url;}
+})();
+</script>
+<div id="ctx" onclick="event.stopPropagation()"></div>
+<div id="delModal" class="ov" style="display:none;background:rgba(0,0,0,.8)"><div class="box" style="text-align:center"><h3>Удалить сообщение?</h3><button class="r" onclick="execDel('all')">🗑️ Удалить у всех</button><button class="s" onclick="execDel('me')">Удалить только у себя</button><button class="s" style="background:transparent;border:1px solid #475569" onclick="delModal.style.display='none'">Отмена</button></div></div>
+<div id="fwdModal" class="ov" style="display:none;background:rgba(0,0,0,.8)"><div class="box"><h3>Переслать кому:</h3><div id="fwdList" style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto"></div><button class="s" onclick="fwdModal.style.display='none'">Отмена</button></div></div>
+<div id="log" class="ov"><div class="box"><h2 align="center">RITULS</h2><input id="u" type="text" placeholder="Ник"><input id="p" type="password" placeholder="Пароль"><button onclick="go()">Войти / Создать</button><button id="cb" class="s" style="display:none" onclick="log.style.display='none'">Отмена</button></div></div>
+<div id="set" class="ov" style="display:none;background:rgba(0,0,0,.8)"><div class="box"><h3>Аккаунты (<span id="cu"></span>)</h3><div id="al"></div><button onclick="set.style.display='none';u.value='';p.value='';cb.style.display='block';log.style.display='flex'">+ 2-й аккаунт</button><button id="mtest" class="g" onclick="testMic()">🎤 Тест микрофона</button><div class="meter"><div id="mbar" class="meter-bar"></div></div><div style="display:flex;gap:8px"><button class="r" onclick="logout()">Выйти</button><button class="s" onclick="stopMicTest();set.style.display='none'">Закрыть</button></div></div></div>
+<div id="call" class="ov" style="display:none;background:rgba(0,0,0,.9)"><div class="box" style="text-align:center"><h3 id="ct">Звонок</h3><p id="cst" style="font-size:12px;color:#94a3b8">Ожидание...</p><div id="vw" class="v-wrap"><img id="rvid"><video id="lvid" autoplay muted playsinline></video></div><div id="vctl" style="display:none;gap:6px"><button class="s" onclick="flipCam()">🔄 Камера</button><button id="cToggle" class="s" onclick="toggleCam()">🎥 Камера</button><button id="sToggle" class="s" onclick="toggleScreen()">🖥️ Экран</button></div><div class="meter"><div id="cbar" class="meter-bar"></div></div><div class="vol-row"><span>🔊 Громкость собеседника: <b id="vtxt">70%</b></span><input id="vol" type="range" min="0" max="150" value="70" oninput="setVol(this.value)"></div><div style="display:flex;gap:8px"><button id="ab" class="g" style="display:none" onclick="ans()">Принять</button><button class="r" onclick="end(1)">Сброс</button></div></div></div>
+<div id="side"><div style="padding:12px;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center"><b>RITULS</b><div style="display:flex;gap:4px"><button class="s" style="width:auto;padding:4px 8px" onclick="updApp()" title="Обновить">🔄</button><button class="s" style="width:auto;padding:4px 8px" onclick="oset()">Аккаунты</button></div></div><div id="cl" style="overflow-y:auto;flex:1"></div></div>
+<div id="main" class="hid" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="dropFile(event)"><div style="padding:12px;background:#1e293b;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center"><div style="display:flex;gap:8px;align-items:center"><button id="bk" class="s" style="width:auto;padding:4px 8px" onclick="bk()">←</button><b id="hd">Выбери чат</b></div><div id="cbtns" style="display:none;gap:6px"><button class="g" style="width:auto;padding:4px 10px" onclick="ring(0)">📞</button><button style="width:auto;padding:4px 10px" onclick="ring(1)">📹 Видео</button></div></div><div id="pinBar" onclick="jumpPin()"><span id="pinTxt">📌 Закреплённое сообщение</span><span id="unpinX" style="font-weight:bold;padding:0 4px">✖</span></div><div id="msgs"></div><div id="repBar"><span id="repTxt" style="color:#93c5fd"></span><span style="cursor:pointer;font-weight:bold" onclick="clearRep()">✖</span></div><div id="supBar" style="display:none;padding:8px 10px;background:#0f172a;border-top:1px solid #334155;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:13px;white-space:nowrap;color:#94a3b8">Кому:</span><select id="supTarget" style="padding:6px;font-size:13px;flex:1;min-width:140px"></select><input type="file" id="updPcIn" accept=".exe" style="display:none" onchange="pushUpd('pc',this.files[0]);this.value=''"><input type="file" id="updAndIn" accept=".apk" style="display:none" onchange="pushUpd('android',this.files[0]);this.value=''"><button class="s" style="width:auto;padding:6px 10px;font-size:13px" onclick="updPcIn.click()">💻 Обнова ПК</button><button class="g" style="width:auto;padding:6px 10px;font-size:13px" onclick="updAndIn.click()">📱 Обнова Android</button></div><div id="bar" style="padding:10px;background:#1e293b;display:none;gap:8px;align-items:center"><input type="file" id="fin" style="display:none" onchange="uploadObj(this.files[0]);this.value=''"><button id="fbtn" class="s" style="width:auto;padding:10px 12px" onclick="fin.click()" title="Прикрепить файл">📎</button><div id="mi" contenteditable="true" onpaste="pasteFile(event)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();snd()}"></div><button style="width:auto" onclick="snd()">➤</button></div></div>
+<script>
+let ws,me="",myPass="",ch="",ms=[],sms=[],us=[],on=[],ac=[],pr="",actx=null,micStream=null,proc=null,tStream=null,mTimer=null,nextTime=0,callVol=0.7;
+let camStream=null,camTimer=null,facing="user",isVid=false,scrActive=false,pcScrStream=null,pcScrProc=null,selMsg=null,repStr="",pinId=null;
+try{ac=JSON.parse(localStorage.getItem("rituls_ac")||"[]");}catch(e){ac=[];}
+function saveStore(cu,cp){try{localStorage.setItem("rituls_ac",JSON.stringify(ac));if(cu)localStorage.setItem("rituls_cur",JSON.stringify({u:cu,p:cp}));}catch(e){}}
+function logout(){stopMicTest();set.style.display="none";if(ws)try{ws.close()}catch(e){}me="";myPass="";ch="";try{localStorage.removeItem("rituls_cur");}catch(e){}u.value="";p.value="";cb.style.display="none";log.style.display="flex";}
+function setVol(v){callVol=v/100;vtxt.innerText=v+"%";}
+function fillSupTargets(){let cur=supTarget.value||"all";supTarget.innerHTML='<option value="all">🌍 Всем (Глобально)</option>';us.filter(k=>k!=="ritulan").forEach(k=>{let o=document.createElement("option");o.value=k;o.innerText="👤 Лично: "+k;supTarget.appendChild(o);});supTarget.value=cur;if(!supTarget.value)supTarget.value="all";}
+function hideCtx(){ctx.style.display="none";}
+function openCtx(e,m,isSup){
+  e.preventDefault();e.stopPropagation();if(isSup&&me!=="ritulan")return;
+  selMsg={m:m,sup:isSup};ctx.innerHTML="";
+  if(isSup){
+    let b=document.createElement("div");b.className="c-it";b.innerText=m.pin?"📌 Открепить":"📌 Закрепить";b.onclick=()=>{hideCtx();ws.send(JSON.stringify({type:"pin",id:m.id,sup:true}));};ctx.appendChild(b);
+  }else{
+    let r1=document.createElement("div");r1.className="c-it";r1.innerText="↩️ Ответить";r1.onclick=()=>{hideCtx();let pv=m.t||(m.f?(m.f.toLowerCase().match(/\.(jpg|jpeg|png|gif|webp)$/)?"📷 Фото":(m.f.toLowerCase().match(/\.(mp4|webm|mov|ogg)$/)?"🎬 Видео":"📄 "+(m.fn||"Файл"))):"");repStr=m.s+": "+pv.slice(0,45);repTxt.innerText="Ответ на: "+repStr;repBar.style.display="flex";mi.focus();};ctx.appendChild(r1);
+    let r2=document.createElement("div");r2.className="c-it";r2.innerText="↪️ Переслать";r2.onclick=()=>{hideCtx();openFwd();};ctx.appendChild(r2);
+    if(m.s===me){let r3=document.createElement("div");r3.className="c-it";r3.innerText=m.pin?"📌 Открепить":"📌 Закрепить";r3.onclick=()=>{hideCtx();ws.send(JSON.stringify({type:"pin",id:m.id,sup:false}));};ctx.appendChild(r3);}
+    let r4=document.createElement("div");r4.className="c-it red";r4.innerText="🗑️ Удалить";r4.onclick=()=>{hideCtx();if(m.s===me)delModal.style.display="flex";else execDel("me");};ctx.appendChild(r4);
+  }
+  ctx.style.display="flex";ctx.style.left=Math.min(e.clientX||120,window.innerWidth-185)+"px";ctx.style.top=Math.min(e.clientY||200,window.innerHeight-160)+"px";
+}
+function execDel(mode){delModal.style.display="none";if(selMsg&&ws&&ws.readyState===1)ws.send(JSON.stringify({type:"del",id:selMsg.m.id,mode:mode,sup:selMsg.sup}));}
+function openFwd(){fwdList.innerHTML="";us.filter(k=>k!==me).forEach(k=>{let b=document.createElement("button");b.className="s";b.innerText="👤 "+k;b.onclick=()=>{fwdTo(k);};fwdList.appendChild(b);});fwdModal.style.display="flex";}
+function fwdTo(to){fwdModal.style.display="none";if(!selMsg)return;let m=selMsg.m;ws.send(JSON.stringify({r:to,t:m.t||"",f:m.f||"",fn:m.fn||"",rep:"Переслано от "+m.s}));op(to);}
+function clearRep(){repStr="";repBar.style.display="none";}
+function jumpPin(){if(!pinId)return;let el=document.getElementById("msg_"+pinId);if(el)el.scrollIntoView({behavior:"smooth",block:"center"});}
+function go(cu2,cp2){
+  let x=(cu2||u.value).trim(),y=(cp2||p.value).trim();if(!x||!y)return alert("Введи ник и пароль");
+  if(ws)try{ws.close()}catch(e){}ms=[];sms=[];ch="";
+  ws=new WebSocket((location.protocol==='file:'?'wss://rapid-forest-1252.a.tuna.free':(location.protocol==='https:'?'wss://':'ws://')+location.host)+'/ws/'+encodeURIComponent(x)+"/"+encodeURIComponent(y));
+  ws.onmessage=async e=>{
+    let d=JSON.parse(e.data);
+    if(d.type==="err"){try{localStorage.removeItem("rituls_cur");}catch(e){}log.style.display="flex";return alert(d.m);}
+    me=x;myPass=y;let ex=ac.find(a=>a.u===x);if(ex)ex.p=y;else ac.push({u:x,p:y});
+    saveStore(x,y);log.style.display="none";if(window.innerWidth>650)main.classList.remove("hid");
+    if(d.type==="users"){us=d.all;on=d.on;fillSupTargets();ds();if(!ch&&window.innerWidth>650){let o=us.filter(k=>k!==me);op(o[0]||"__support__");}}
+    if(d.type==="hist"){ms=d.d.map(k=>({id:k[0],s:k[1],r:k[2],t:k[3],f:k[4],fn:k[5],tm:k[6],rep:k[7]||"",pin:k[8]||0}));dm();}
+    if(d.type==="sup_hist"){sms=d.d.map(k=>({id:k[0],s:k[1],target:k[2],t:k[3],f:k[4],fn:k[5],tm:k[6],pin:k[7]||0}));if(ch==="__support__")dm();}
+    if(d.type==="msg"){if(d.s!==me)vibro(45);ms.push(d);if(!ch&&d.s!==me)op(d.s);dm();}
+    if(d.type==="sup_msg"){sms.push(d);if(ch==="__support__")dm();}
+    if(d.type==="del"){if(d.sup)sms=sms.filter(m=>m.id!==d.id);else ms=ms.filter(m=>m.id!==d.id);dm();}
+    if(d.type==="pin"){let arr=d.sup?sms:ms;arr.forEach(m=>{if(m.id===d.id)m.pin=d.pin;else if(d.sup||(m.s===me||m.r===me))m.pin=0;});dm();}
+    if(d.type==="offer"){pr=d.s;isVid=!!d.vid;ct.innerText=(isVid?"Видеозвонок от ":"Звонит ")+pr;cst.innerText="Нажми Принять";ab.style.display="block";call.style.display="flex";}
+    if(d.type==="ans"){ct.innerText="Разговор с "+pr;cst.innerText="Связь установлена";await startVoice();if(isVid)await startCam();}
+    if(d.type==="voice")playVoice(d.v);if(d.type==="vframe"){vw.style.display="block";rvid.src=d.img;}if(d.type==="end")end(0);
+  };
+}
+window.onNativeScreenFrame=b64=>{if(!pr||!ws||ws.readyState!==1)return;vw.style.display="block";rvid.src=b64;ws.send(JSON.stringify({type:"vframe",r:pr,img:b64}));};
+window.onNativeScreenAudio=b64=>{if(!pr||!ws||ws.readyState!==1)return;ws.send(JSON.stringify({type:"voice",r:pr,v:b64}));};
+async function toggleScreen(){
+  if(scrActive){stopScreen();return;}stopCam();
+  if(window.AndroidScreen){scrActive=true;sToggle.className="r";sToggle.innerText="⏹ Экран";window.AndroidScreen.startScreen();return;}
+  try{
+    pcScrStream=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:640},height:{ideal:360}},audio:true});
+    scrActive=true;sToggle.className="r";sToggle.innerText="⏹ Экран";lvid.srcObject=pcScrStream;vw.style.display="block";
+    let cv=document.createElement("canvas");cv.width=480;cv.height=270;let cx=cv.getContext("2d");if(camTimer)clearInterval(camTimer);
+    camTimer=setInterval(()=>{if(!pr||!ws||ws.readyState!==1||!pcScrStream||ws.bufferedAmount>8000)return;cx.drawImage(lvid,0,0,480,270);ws.send(JSON.stringify({type:"vframe",r:pr,img:cv.toDataURL("image/jpeg",0.4)}));},160);
+    if(pcScrStream.getAudioTracks().length>0){
+      if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)({sampleRate:16000});
+      let ssrc=actx.createMediaStreamSource(pcScrStream);pcScrProc=actx.createScriptProcessor(2048,1,1);
+      pcScrProc.onaudioprocess=ev=>{if(!pr||!ws||ws.readyState!==1||ws.bufferedAmount>24000)return;let inp=ev.inputBuffer.getChannelData(0),i16=new Int16Array(inp.length);for(let i=0;i<inp.length;i++){let s=Math.max(-1,Math.min(1,inp[i]));i16[i]=s<0?s*0x8000:s*0x7FFF;}ws.send(JSON.stringify({type:"voice",r:pr,v:btoa(String.fromCharCode(...new Uint8Array(i16.buffer)))}));};
+      let m=actx.createGain();m.gain.value=0;ssrc.connect(pcScrProc);pcScrProc.connect(m);m.connect(actx.destination);
+    }
+    pcScrStream.getVideoTracks()[0].onended=()=>stopScreen();
+  }catch(e){alert("Экран недоступен: "+e.message);}
+}
+function stopScreen(){scrActive=false;sToggle.className="s";sToggle.innerText="🖥️ Экран";if(window.AndroidScreen)try{window.AndroidScreen.stopScreen();}catch(e){}if(camTimer){clearInterval(camTimer);camTimer=null;}if(pcScrProc){pcScrProc.disconnect();pcScrProc=null;}if(pcScrStream){pcScrStream.getTracks().forEach(t=>t.stop());pcScrStream=null;}lvid.srcObject=null;}
+async function startCam(){
+  if(scrActive)stopScreen();
+  try{
+    if(camStream)camStream.getTracks().forEach(t=>t.stop());
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:240},height:{ideal:180}}});
+    lvid.srcObject=camStream;vw.style.display="block";vctl.style.display="flex";cToggle.className="g";
+    let cv=document.createElement("canvas");cv.width=200;cv.height=150;let cx=cv.getContext("2d");if(camTimer)clearInterval(camTimer);
+    camTimer=setInterval(()=>{if(!pr||!ws||ws.readyState!==1||!camStream||ws.bufferedAmount>6000)return;cx.drawImage(lvid,0,0,200,150);ws.send(JSON.stringify({type:"vframe",r:pr,img:cv.toDataURL("image/jpeg",0.35)}));},200);
+  }catch(e){cst.innerText="Камера: "+e.message;}
+}
+function stopCam(){if(camTimer){clearInterval(camTimer);camTimer=null;}if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}lvid.srcObject=null;cToggle.className="s";}
+async function flipCam(){facing=(facing==="user"?"environment":"user");await startCam();}
+async function toggleCam(){if(camStream)stopCam();else await startCam();}
+async function uploadObj(file){if(!file||!ch)return;fbtn.innerText="⏳";fbtn.disabled=true;try{let fd=new FormData();fd.append("file",file,file.name||("clip_"+Date.now()+".png"));let r=await fetch((location.protocol==="file:"?"https://rapid-forest-1252.a.tuna.free":"")+"/upload",{method:"POST",body:fd}),d=await r.json(),pkt={r:ch,t:"",f:d.url,fn:d.name,rep:repStr};if(ch==="__support__")pkt.target=(me==="ritulan"?supTarget.value:me);ws.send(JSON.stringify(pkt));clearRep();}catch(e){alert("Ошибка отправки");}fbtn.innerText="📎";fbtn.disabled=false;}
+function dropFile(e){e.preventDefault();main.classList.remove("drag");if(e.dataTransfer&&e.dataTransfer.files[0])uploadObj(e.dataTransfer.files[0]);}
+function pasteFile(e){let items=(e.clipboardData||e.originalEvent.clipboardData).items;for(let it of items){if(it.kind==="file"){e.preventDefault();uploadObj(it.getAsFile());setTimeout(()=>{mi.innerHTML="";},10);return;}}}
+async function startVoice(){
+  try{
+    if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)({sampleRate:16000});if(actx.state==="suspended")await actx.resume();
+    nextTime=actx.currentTime;micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    let src=actx.createMediaStreamSource(micStream);proc=actx.createScriptProcessor(2048,1,1);
+    proc.onaudioprocess=ev=>{if(!pr||!ws||ws.readyState!==1||ws.bufferedAmount>24000)return;let inp=ev.inputBuffer.getChannelData(0),mx=0,i16=new Int16Array(inp.length);for(let i=0;i<inp.length;i++){let s=Math.max(-1,Math.min(1,inp[i]));mx=Math.max(mx,Math.abs(s));i16[i]=s<0?s*0x8000:s*0x7FFF;}cbar.style.width=Math.min(100,mx*300)+"%";ws.send(JSON.stringify({type:"voice",r:pr,v:btoa(String.fromCharCode(...new Uint8Array(i16.buffer)))}));};
+    let mute=actx.createGain();mute.gain.value=0;src.connect(proc);proc.connect(mute);mute.connect(actx.destination);
+  }catch(e){cst.innerText="Микрофон: "+e.message;}
+}
+function playVoice(b64){try{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)({sampleRate:16000});if(actx.state==="suspended")actx.resume();if(nextTime-actx.currentTime>0.35)nextTime=actx.currentTime+0.06;let bin=atob(b64),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);let i16=new Int16Array(bytes.buffer),f32=new Float32Array(i16.length);for(let i=0;i<i16.length;i++)f32[i]=(i16[i]/32768)*callVol;let buf=actx.createBuffer(1,f32.length,16000);buf.getChannelData(0).set(f32);let src=actx.createBufferSource();src.buffer=buf;src.connect(actx.destination);let t=Math.max(actx.currentTime+0.05,nextTime);src.start(t);nextTime=t+buf.duration;}catch(e){}}
+function ring(v){if(!ch||ch==="__support__"||!on.includes(ch))return alert("Не в сети");pr=ch;isVid=!!v;ws.send(JSON.stringify({type:"offer",r:ch,vid:isVid}));ct.innerText=(isVid?"Видеозвонок ":"Звоним ")+ch;cst.innerText="Гудки...";ab.style.display="none";vctl.style.display="flex";call.style.display="flex";}
+async function ans(){ab.style.display="none";ws.send(JSON.stringify({type:"ans",r:pr}));ct.innerText="Разговор с "+pr;cst.innerText="Связь установлена";vctl.style.display="flex";await startVoice();if(isVid)await startCam();}
+function end(n){if(n&&pr&&ws)ws.send(JSON.stringify({type:"end",r:pr}));stopCam();stopScreen();vw.style.display="none";vctl.style.display="none";rvid.src="";if(proc){proc.disconnect();proc=null;}if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null;}cbar.style.width="0%";pr="";call.style.display="none";}
+async function testMic(){if(tStream){stopMicTest();return;}try{tStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}});let c=new AudioContext(),s=c.createMediaStreamSource(tStream),an=c.createAnalyser();s.connect(an);s.connect(c.destination);let arr=new Uint8Array(an.frequencyBinCount);mTimer=setInterval(()=>{an.getByteFrequencyData(arr);let v=arr.reduce((a,b)=>a+b,0)/arr.length;mbar.style.width=Math.min(100,v*3)+"%";},60);mtest.innerText="⏹ Остановить тест";mtest.className="r";}catch(e){alert("Микрофон: "+e.message);}}
+function stopMicTest(){if(mTimer){clearInterval(mTimer);mTimer=null;}mbar.style.width="0%";if(tStream){tStream.getTracks().forEach(t=>t.stop());tStream=null;}mtest.innerText="🎤 Тест микрофона";mtest.className="g";}
+function oset(){cu.innerText=me;al.innerHTML="";ac.forEach((a,idx)=>{let d=document.createElement("div");d.style.cssText="display:flex;justify-content:space-between;align-items:center;padding:6px;background:#0f172a;margin-bottom:4px;border-radius:6px;gap:4px";let sp=document.createElement("span");sp.style.flex="1";sp.innerText=a.u;d.appendChild(sp);if(a.u!==me){let b=document.createElement("button");b.style.cssText="width:auto;padding:2px 8px";b.innerText="Войти";b.onclick=()=>{set.style.display="none";go(a.u,a.p)};d.appendChild(b);let del=document.createElement("button");del.className="r";del.style.cssText="width:auto;padding:2px 8px";del.innerText="✖";del.onclick=()=>{ac.splice(idx,1);saveStore();oset();};d.appendChild(del);}al.appendChild(d);});set.style.display="flex";}
+function ds(){cl.innerHTML="";let sp=document.createElement("div");sp.className="it"+(ch==="__support__"?" act":"");sp.onclick=()=>op("__support__");sp.innerHTML='<span>🛠️</span><b>Поддержка RITULS</b>';cl.appendChild(sp);us.filter(k=>k!==me).forEach(k=>{let d=document.createElement("div");d.className="it"+(ch===k?" act":"");d.onclick=()=>op(k);d.innerHTML='<span class="dot '+(on.includes(k)?"on":"")+'"></span>'+k;cl.appendChild(d);});}
+function op(t){ch=t;clearRep();if(t==="__support__"){hd.innerText="🛠️ Поддержка RITULS";cbtns.style.display="none";bar.style.display="flex";supBar.style.display=(me==="ritulan"?"flex":"none");if(window.innerWidth<=650){side.classList.add("hid");main.classList.remove("hid");}ds();dm();return;}hd.innerText="Чат: "+t;cbtns.style.display="flex";bar.style.display="flex";supBar.style.display="none";if(window.innerWidth<=650){side.classList.add("hid");main.classList.remove("hid");}ds();dm();}
+function bk(){side.classList.remove("hid");main.classList.add("hid");ch="";}
+function goBackAndroid(){if(ctx.style.display==="flex"){hideCtx();return true;}if(delModal.style.display==="flex"){delModal.style.display="none";return true;}if(fwdModal.style.display==="flex"){fwdModal.style.display="none";return true;}if(set.style.display==="flex"){stopMicTest();set.style.display="none";return true;}if(call.style.display==="flex"){end(1);return true;}if(window.innerWidth<=650&&!main.classList.contains("hid")){bk();return true;}return false;}
+async function dlFile(url,fn){if(location.hostname!=="127.0.0.1"&&location.hostname!=="localhost"){location.href=url;return;}try{let r=await fetch(url),b=await r.blob(),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);}catch(e){location.href=url;}}
+function renderFiles(m,d){if(m.rep){let rb=document.createElement("div");rb.className="rep-box";rb.innerText=m.rep;d.appendChild(rb);}if(m.t){let tx=document.createElement("div");tx.innerText=m.t;d.appendChild(tx);}if(m.f){let low=m.f.toLowerCase(),fn=m.fn||m.f.split("/").pop(),dlUrl=(location.protocol==="file:"?"https://rapid-forest-1252.a.tuna.free":"")+(m.f.startsWith("/RITULS.")?m.f:"/dl/"+m.f.split("/").pop()+"?name="+encodeURIComponent(fn));if(low.match(/\.(jpg|jpeg|png|gif|webp)$/)){let im=document.createElement("img");im.src=m.f;d.appendChild(im);}else if(low.match(/\.(mp4|webm|mov|ogg)$/)){let vd=document.createElement("video");vd.src=m.f;vd.controls=true;d.appendChild(vd);}let lk=document.createElement("a");lk.href="javascript:void(0)";lk.className="fl";lk.innerText="⬇️ Скачать ("+fn+")";lk.onclick=()=>dlFile(dlUrl,fn);d.appendChild(lk);}}
+function dm(){msgs.innerHTML="";let list=(ch==="__support__"?sms:ms.filter(m=>(m.s===me&&m.r===ch)||(m.s===ch&&m.r===me)));let pinned=list.find(m=>m.pin===1);if(pinned){pinId=pinned.id;pinBar.style.display="flex";pinTxt.innerText="📌 "+pinned.s+": "+(pinned.t||pinned.fn||"Вложение").slice(0,50);let canUnpin=(ch==="__support__"?me==="ritulan":pinned.s===me);unpinX.style.display=canUnpin?"inline":"none";unpinX.onclick=ev=>{ev.stopPropagation();ws.send(JSON.stringify({type:"pin",id:pinned.id,sup:ch==="__support__"}));};}else{pinId=null;pinBar.style.display="none";}list.forEach(m=>{let isSup=(ch==="__support__"),isGlob=(isSup&&m.target==="all");let d=document.createElement("div");d.id="msg_"+m.id;d.className="m"+(isGlob?" glob":(m.s===me?" me":""));d.oncontextmenu=ev=>openCtx(ev,m,isSup);if(isGlob){let b=document.createElement("div");b.className="badge";b.innerText="📢 ГЛОБАЛЬНОЕ ОБЪЯВЛЕНИЕ";d.appendChild(b);}else if(isSup&&me==="ritulan"){let b=document.createElement("div");b.className="badge";b.style.cursor="pointer";b.innerText=(m.s==="ritulan"?"🛡️ Ответ для: "+m.target:"👤 Вопрос от: "+m.s+" (нажми чтобы ответить)");b.onclick=()=>{supTarget.value=(m.s==="ritulan"?m.target:m.s);};d.appendChild(b);}let hdr=document.createElement("div");hdr.className="m-top";hdr.innerText=(isSup&&m.s==="ritulan"?"🛡️ Поддержка (ritulan)":m.s)+" • "+m.tm+(m.pin?" 📌":"");d.appendChild(hdr);renderFiles(m,d);msgs.appendChild(d);});msgs.scrollTop=msgs.scrollHeight;}
+async function pushUpd(plat,file){
+  if(!file)return;
+  let fd=new FormData();fd.append("file",file);
+  try{
+    let r=await fetch("/upload_update/"+plat,{method:"POST",body:fd}),d=await r.json();
+    if(d.ok){
+      let label=(plat==="pc"?"💻 Вышло обновление RITULS для Windows (аккаунты сохранятся)!":"📱 Вышло обновление RITULS для Android (установи поверх старого, аккаунты сохранятся)!");
+      ws.send(JSON.stringify({r:"__support__",target:"all",t:label,f:d.url,fn:d.name}));
+    }
+  }catch(e){alert("Ошибка загрузки обновления");}
+}
+function vibro(ms){try{if(window.AndroidScreen&&window.AndroidScreen.vibrate)window.AndroidScreen.vibrate(ms);else if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}}function snd(){vibro(25);let txt=mi.innerText.trim();if(!txt||!ch)return;let pkt={r:ch,t:txt,rep:repStr};if(ch==="__support__")pkt.target=(me==="ritulan"?supTarget.value:me);ws.send(JSON.stringify(pkt));mi.innerText="";clearRep();}
+function updApp(){if(window.caches)caches.delete("rituls-splash-v1");if(ws)try{ws.close()}catch(e){}if(me&&myPass){fetch("/?v="+Date.now(),{cache:"no-store"}).then(()=>go(me,myPass));}else{location.href=location.pathname+"?v="+Date.now();}}
+function autoBoot(){
+  try{
+    let cur=JSON.parse(localStorage.getItem("rituls_cur")||"null");
+    if(!cur&&ac.length>0)cur=ac[0];
+    if(cur&&cur.u&&cur.p){u.value=cur.u;p.value=cur.p;go(cur.u,cur.p);}
+  }catch(e){}
+}
+autoBoot();
+setTimeout(()=>{if(!me)autoBoot();},400);
+</script></body></html>
