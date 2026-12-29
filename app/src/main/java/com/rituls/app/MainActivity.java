@@ -1,11 +1,13 @@
 package com.rituls.app;
-import android.os.Vibrator;
+
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
 import android.hardware.display.DisplayManager;
@@ -13,20 +15,16 @@ import android.hardware.display.VirtualDisplay;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioPlaybackCaptureConfiguration;
-import android.content.BroadcastReceiver;
-import android.content.IntentFilter;
-import android.database.Cursor;
-import android.os.Build;
-import androidx.core.content.FileProvider;
-import java.io.File;
 import android.media.AudioRecord;
 import android.media.Image;
 import android.media.ImageReader;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Vibrator;
 import android.util.Base64;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
@@ -39,7 +37,9 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+import androidx.core.content.FileProvider;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.nio.ByteBuffer;
 
 public class MainActivity extends Activity {
@@ -84,37 +84,57 @@ public class MainActivity extends Activity {
                 if (ar != null) { try { ar.stop(); ar.release(); } catch (Exception ignored) {} ar = null; }
                 if (mp != null) { mp.stop(); mp = null; }
                 stopService(new Intent(MainActivity.this, ScreenService.class));
-            }            @JavascriptInterface
+            }
+            @JavascriptInterface
             public void vibrate(int ms) {
                 Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
                 if (v != null) v.vibrate(ms);
             }
-
-
         }, "AndroidScreen");
 
         w.setDownloadListener(new DownloadListener() {
             @Override
             public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
-                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
                 String fileName = URLUtil.guessFileName(url, contentDisposition, mimetype);
+                File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                File target = new File(dir, fileName);
+                if (target.exists() && fileName.endsWith(".apk")) target.delete();
+
+                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
                 req.setTitle(fileName);
                 req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                 req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
                 DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-                if (dm != null) dm.enqueue(req);
+                if (dm == null) return;
+                long dlId = dm.enqueue(req);
                 Toast.makeText(getApplicationContext(), "Скачивание: " + fileName, Toast.LENGTH_SHORT).show();
+
+                if (fileName.endsWith(".apk")) {
+                    registerReceiver(new BroadcastReceiver() {
+                        @Override
+                        public void onReceive(Context c, Intent i) {
+                            long id = i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+                            if (id == dlId) {
+                                try { unregisterReceiver(this); } catch (Exception ignored) {}
+                                File apkFile = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), fileName);
+                                Uri apkUri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", apkFile);
+                                Intent install = new Intent(Intent.ACTION_VIEW);
+                                install.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                                install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                                startActivity(install);
+                            }
+                        }
+                    }, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Build.VERSION.SDK_INT >= 33 ? Context.RECEIVER_EXPORTED : 0);
+                }
             }
         });
 
         w.setWebViewClient(new WebViewClient());
         w.setWebChromeClient(new WebChromeClient() {
-                        @Override
+            @Override
             public Bitmap getDefaultVideoPoster() {
                 return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
             }
-
-
             @Override
             public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); }
             @Override
@@ -191,41 +211,40 @@ public class MainActivity extends Activity {
                         Bitmap cropped = Bitmap.createBitmap(bmp, 0, 0, width, height);
                         bmp.recycle();
                         ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                        cropped.compress(Bitmap.CompressFormat.JPEG, 40, baos);
-                        cropped.recycle();
-                        String b64 = "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
-                        runOnUiThread(() -> w.evaluateJavascript("if(window.onNativeScreenFrame)onNativeScreenFrame('" + b64 + "')", null));
-                    }
-                } catch (Exception ignored) {}
-            }
-        }).start();
-
-        new Thread(() -> {
-            try {
-                AudioPlaybackCaptureConfiguration cfg = new AudioPlaybackCaptureConfiguration.Builder(mp)
-                        .addMatchingUsage(AudioAttributes.USAGE_MEDIA)
-                        .addMatchingUsage(AudioAttributes.USAGE_GAME)
-                        .addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
-                        .build();
-                AudioFormat fmt = new AudioFormat.Builder()
-                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .setSampleRate(16000)
-                        .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
-                        .build();
-                int bufSize = Math.max(AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), 8192);
-                ar = new AudioRecord.Builder().setAudioFormat(fmt).setBufferSizeInBytes(bufSize).setAudioPlaybackCaptureConfig(cfg).build();
-                ar.startRecording();
-                byte[] pcm = new byte[8192];
-                while (sharing) {
-                    int read = ar.read(pcm, 0, pcm.length);
-                    if (read > 0) {
-                        byte[] chunk = new byte[read];
-                        System.arraycopy(pcm, 0, chunk, 0, read);
-                        String b64 = Base64.encodeToString(chunk, Base64.NO_WRAP);
-                        runOnUiThread(() -> w.evaluateJavascript("if(window.onNativeScreenAudio)onNativeScreenAudio('" + b64 + "')", null));
-                    }
-                }
-            } catch (Exception ignored) {}
-        }).start();
-    }
+cropped.compress(Bitmap.CompressFormat.JPEG, 40, baos);
+cropped.recycle();
+String b64 = "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+runOnUiThread(() -> w.evaluateJavascript("if(window.onNativeScreenFrame)onNativeScreenFrame('" + b64 + "')", null));
+}
+} catch (Exception ignored) {}
+}
+}).start();
+new Thread(() -> {
+try {
+AudioPlaybackCaptureConfiguration cfg = new AudioPlaybackCaptureConfiguration.Builder(mp)
+.addMatchingUsage(AudioAttributes.USAGE_MEDIA)
+.addMatchingUsage(AudioAttributes.USAGE_GAME)
+.addMatchingUsage(AudioAttributes.USAGE_UNKNOWN)
+.build();
+AudioFormat fmt = new AudioFormat.Builder()
+.setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+.setSampleRate(16000)
+.setChannelMask(AudioFormat.CHANNEL_IN_MONO)
+.build();
+int bufSize = Math.max(AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), 8192);
+ar = new AudioRecord.Builder().setAudioFormat(fmt).setBufferSizeInBytes(bufSize).setAudioPlaybackCaptureConfig(cfg).build();
+ar.startRecording();
+byte[] pcm = new byte[8192];
+while (sharing) {
+int read = ar.read(pcm, 0, pcm.length);
+if (read > 0) {
+byte[] chunk = new byte[read];
+System.arraycopy(pcm, 0, chunk, 0, read);
+String b64 = Base64.encodeToString(chunk, Base64.NO_WRAP);
+runOnUiThread(() -> w.evaluateJavascript("if(window.onNativeScreenAudio)onNativeScreenAudio('" + b64 + "')", null));
+}
+}
+} catch (Exception ignored) {}
+}).start();
+}
 }
