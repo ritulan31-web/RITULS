@@ -27,6 +27,18 @@ button{background:#2563eb;color:#fff;font-weight:bold;cursor:pointer}.g{backgrou
 #mi{flex:1;background:#0f172a;color:#fff;border:1px solid #334155;padding:10px;border-radius:8px;font-size:15px;outline:none;min-height:40px;max-height:100px;overflow-y:auto}#mi:empty::before{content:"Текст или вставь фото...";color:#64748b}
 .v-wrap{position:relative;width:100%;height:260px;background:#000;border-radius:10px;overflow:hidden;display:none}#rvid{width:100%;height:100%;object-fit:contain}#lvid{position:absolute;right:8px;top:8px;width:85px;height:115px;object-fit:cover;border-radius:8px;border:2px solid #2563eb;background:#111}
 @media(max-width:650px){#side{width:100%}#side.hid,#main.hid{display:none}#bk{display:inline-block}}
+
+#invSearchBox button {
+  width: 44px !important;
+  min-width: 44px !important;
+  flex-shrink: 0 !important;
+  margin-top: 0 !important;
+  padding: 8px 0 !important;
+}
+#fCode {
+  flex: 1 !important;
+  width: 100% !important;
+}
 </style>
 <style id="rituls-custom-theme">
 :root {
@@ -63,6 +75,124 @@ body {
   mix-blend-mode: normal !important;
 }
 </style>
+
+
+
+
+
+<style id="rituls-perfect-ui">
+#accModal > div, #set > div, .mbg > div {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: 92vw !important;
+  max-width: 340px !important;
+  max-height: 85vh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  gap: 8px !important;
+  box-sizing: border-box !important;
+}
+#accModal > div > *, #set > div > *, .mbg > div > * {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  box-sizing: border-box !important;
+}
+#accModal label, #set label, .mbg label {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+#accModal input[type="color"], #set input[type="color"], .mbg input[type="color"] {
+  width: 44px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  border: none !important;
+}
+#invSearchBox {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 6px !important;
+}
+#fNick {
+  flex: 1 !important;
+  min-width: 0 !important;
+}
+#reqsChatTab {
+  padding: 10px 12px;
+  margin: 4px 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: bold;
+  font-size: 14px;
+  color: #fff;
+  background: rgba(15,23,42,0.45);
+}
+#reqsChatTab.act {
+  border: 2.5px solid var(--c-active, #f97316) !important;
+  background: rgba(15,23,42,0.75);
+}
+#reqsBadge {
+  background: #ef4444;
+  color: #fff;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 11px;
+  display: none;
+}
+#reqsPanelView {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  padding: 16px;
+  overflow-y: auto;
+  gap: 10px;
+}
+.req-card {
+  background: rgba(15,23,42,0.88);
+  border: 1.5px solid #38bdf8;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #fff;
+}
+.req-btns { display: flex; gap: 6px; }
+.req-btns button {
+  width: auto !important;
+  padding: 7px 12px !important;
+  margin: 0 !important;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: bold;
+}
+</style>
+
+<style id="rituls-inbar-row">
+#inb, .inb, #bar, #main > div:last-child:not(#reqsPanelView) {
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+#inb input[type="text"], .inb input[type="text"], #bar input[type="text"], #m {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+#inb button, .inb button, #bar button, #inb label {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  margin: 0 !important;
+}
+</style>
 </head><body onclick="hideCtx()">
 <div id="spl" style="position:fixed;inset:0;background:#0f172a url('icon.png') center/140px no-repeat;z-index:999;display:flex;align-items:center;justify-content:center;transition:opacity .4s">
   <video id="splv" autoplay muted playsinline preload="auto" style="width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .15s"></video>
@@ -90,20 +220,30 @@ body {
 <div id="delModal" class="ov" style="display:none;background:rgba(0,0,0,.8)"><div class="box" style="text-align:center"><h3>Удалить сообщение?</h3><button class="r" onclick="execDel('all')">🗑️ Удалить у всех</button><button class="s" onclick="execDel('me')">Удалить только у себя</button><button class="s" style="background:transparent;border:1px solid #475569" onclick="delModal.style.display='none'">Отмена</button></div></div>
 <div id="fwdModal" class="ov" style="display:none;background:rgba(0,0,0,.8)"><div class="box"><h3>Переслать кому:</h3><div id="fwdList" style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto"></div><button class="s" onclick="fwdModal.style.display='none'">Отмена</button></div></div>
 <div id="log" class="ov"><div class="box"><h2 align="center">RITULS</h2><input id="u" type="text" placeholder="Ник"><input id="p" type="password" placeholder="Пароль"><button onclick="go()">Войти / Создать</button><button id="cb" class="s" style="display:none" onclick="log.style.display='none'">Отмена</button></div></div>
-<div id="set" class="ov" style="display:none;background:rgba(0,0,0,.8)"><div class="box"><h3>Аккаунты (<span id="cu"></span>)</h3>
-<div style="margin-top:12px;padding:10px;background:rgba(15,23,42,0.85);border-radius:12px;border:1px solid #334155">
-  <div style="font-weight:bold;margin-bottom:8px;font-size:14px">🎨 Настройка цветов интерфейса</div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
-    <label style="display:flex;align-items:center;justify-content:space-between;background:#1e293b;padding:6px 8px;border-radius:8px">Панель <input type="color" id="col_side" oninput="setCol('side',this.value)"></label>
-    <label style="display:flex;align-items:center;justify-content:space-between;background:#1e293b;padding:6px 8px;border-radius:8px">Рамка чата <input type="color" id="col_active" oninput="setCol('active',this.value)"></label>
-    <label style="display:flex;align-items:center;justify-content:space-between;background:#1e293b;padding:6px 8px;border-radius:8px">Сообщения <input type="color" id="col_msg" oninput="setCol('msg',this.value)"></label>
-    <label style="display:flex;align-items:center;justify-content:space-between;background:#1e293b;padding:6px 8px;border-radius:8px">Поле ввода <input type="color" id="col_input" oninput="setCol('input',this.value)"></label>
+<div id="set" class="ov" style="display:none;background:rgba(0,0,0,0.8)">
+  <div class="box" style="display:flex;flex-direction:column;gap:8px;max-width:340px;width:92vw;max-height:85vh;overflow-y:auto;overflow-x:hidden;box-sizing:border-box">
+    <h3 style="margin:0">Аккаунты (<span id="cu"></span>)</h3>
+    <div id="al" style="display:flex;flex-direction:column;gap:6px"></div>
+    <button onclick="addAcc()" style="width:100%">+ 2-й аккаунт</button>
+    <button onclick="testMic()" style="background:#16a34a;width:100%">🎤 Тест микрофона</button>
+    <div style="margin-top:4px;padding:10px;background:rgba(15,23,42,0.85);border-radius:12px;border:1px solid #334155">
+      <div style="font-weight:bold;margin-bottom:8px;font-size:13px">🎨 Настройка цветов</div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:12px">
+        <label style="display:flex;align-items:center;justify-content:space-between;background:#1e293b;padding:6px 8px;border-radius:8px">Панель <input type="color" id="col_side" oninput="setCol('side',this.value)"></label>
+        <label style="display:flex;align-items:center;justify-content:space-between;background:#1e293b;padding:6px 8px;border-radius:8px">Рамка чата <input type="color" id="col_active" oninput="setCol('active',this.value)"></label>
+        <label style="display:flex;align-items:center;justify-content:space-between;background:#1e293b;padding:6px 8px;border-radius:8px">Сообщения <input type="color" id="col_msg" oninput="setCol('msg',this.value)"></label>
+        <label style="display:flex;align-items:center;justify-content:space-between;background:#1e293b;padding:6px 8px;border-radius:8px">Поле ввода <input type="color" id="col_input" oninput="setCol('input',this.value)"></label>
+      </div>
+      <button class="s" style="margin-top:8px;padding:6px;font-size:12px;width:100%" onclick="resetCols()">Сбросить цвета</button>
+    </div>
+    <button onclick="logout()" style="background:#dc2626;width:100%">Выйти</button>
+    <button class="s" onclick="set.style.display='none'" style="width:100%">Закрыть</button>
   </div>
-  <button class="s" style="margin-top:8px;padding:6px;font-size:12px" onclick="resetCols()">Сбросить цвета по умолчанию</button>
 </div>
-<div id="al"></div><button onclick="set.style.display='none';u.value='';p.value='';cb.style.display='block';log.style.display='flex'">+ 2-й аккаунт</button><button id="mtest" class="g" onclick="testMic()">🎤 Тест микрофона</button><div class="meter"><div id="mbar" class="meter-bar"></div></div><div style="display:flex;gap:8px"><button class="r" onclick="logout()">Выйти</button><button class="s" onclick="stopMicTest();set.style.display='none'">Закрыть</button></div></div></div>
 <div id="call" class="ov" style="display:none;background:rgba(0,0,0,.9)"><div class="box" style="text-align:center"><h3 id="ct">Звонок</h3><p id="cst" style="font-size:12px;color:#94a3b8">Ожидание...</p><div id="vw" class="v-wrap"><img id="rvid"><video id="lvid" autoplay muted playsinline></video></div><div id="vctl" style="display:none;gap:6px"><button class="s" onclick="flipCam()">🔄 Камера</button><button id="cToggle" class="s" onclick="toggleCam()">🎥 Камера</button><button id="sToggle" class="s" onclick="toggleScreen()">🖥️ Экран</button></div><div class="meter"><div id="cbar" class="meter-bar"></div></div><div class="vol-row"><span>🔊 Громкость собеседника: <b id="vtxt">70%</b></span><input id="vol" type="range" min="0" max="150" value="70" oninput="setVol(this.value)"></div><div style="display:flex;gap:8px"><button id="ab" class="g" style="display:none" onclick="ans()">Принять</button><button class="r" onclick="end(1)">Сброс</button></div></div></div>
-<div id="side"><div style="padding:12px;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center"><b>RITULS</b><div style="display:flex;gap:4px"><button class="s" style="width:auto;padding:4px 8px" onclick="updApp()" title="Обновить">🔄</button><button class="s" style="width:auto;padding:4px 8px" onclick="oset()">Аккаунты</button></div></div><div id="cl" style="overflow-y:auto;flex:1"></div></div>
+<div id="side"><div style="padding:12px;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center"><b>RITULS</b><div style="display:flex;gap:4px"><button class="s" style="width:auto;padding:4px 8px" onclick="updApp()" title="Обновить">🔄</button><button class="s" style="width:auto;padding:4px 8px" onclick="oset()">Аккаунты</button></div></div>
+<div id="cl" style="flex:1;overflow-y:auto;padding:6px 10px 12px 10px"></div>
+</div>
 <div id="main" class="hid" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="dropFile(event)"><div style="padding:12px;background:#1e293b;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center"><div style="display:flex;gap:8px;align-items:center"><button id="bk" class="s" style="width:auto;padding:4px 8px" onclick="bk()">←</button><b id="hd">Выбери чат</b></div><div id="cbtns" style="display:none;gap:6px"><button class="g" style="width:auto;padding:4px 10px" onclick="ring(0)">📞</button><button style="width:auto;padding:4px 10px" onclick="ring(1)">📹 Видео</button></div></div><div id="pinBar" onclick="jumpPin()"><span id="pinTxt">📌 Закреплённое сообщение</span><span id="unpinX" style="font-weight:bold;padding:0 4px">✖</span></div><div id="msgs"></div><div id="repBar"><span id="repTxt" style="color:#93c5fd"></span><span style="cursor:pointer;font-weight:bold" onclick="clearRep()">✖</span></div><div id="supBar" style="display:none;padding:8px 10px;background:#0f172a;border-top:1px solid #334155;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:13px;white-space:nowrap;color:#94a3b8">Кому:</span><select id="supTarget" style="padding:6px;font-size:13px;flex:1;min-width:140px"></select><input type="file" id="updPcIn" accept=".exe" style="display:none" onchange="pushUpd('pc',this.files[0]);this.value=''"><input type="file" id="updAndIn" accept=".apk" style="display:none" onchange="pushUpd('android',this.files[0]);this.value=''"><button class="s" style="width:auto;padding:6px 10px;font-size:13px" onclick="updPcIn.click()">💻 Обнова ПК</button><button class="g" style="width:auto;padding:6px 10px;font-size:13px" onclick="updAndIn.click()">📱 Обнова Android</button></div><div id="bar" style="padding:10px;background:#1e293b;display:none;gap:8px;align-items:center"><input type="file" id="fin" style="display:none" onchange="uploadObj(this.files[0]);this.value=''"><button id="fbtn" class="s" style="width:auto;padding:10px 12px" onclick="fin.click()" title="Прикрепить файл">📎</button><div id="mi" contenteditable="true" onpaste="pasteFile(event)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();snd()}"></div><button style="width:auto" onclick="snd()">➤</button></div></div>
 <script>
 let ws,me="",myPass="",ch="",ms=[],sms=[],us=[],on=[],ac=[],pr="",actx=null,micStream=null,proc=null,tStream=null,mTimer=null,nextTime=0,callVol=0.7;
@@ -205,7 +345,47 @@ function end(n){if(n&&pr&&ws)ws.send(JSON.stringify({type:"end",r:pr}));stopCam(
 async function testMic(){if(tStream){stopMicTest();return;}try{tStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false}});let c=new AudioContext(),s=c.createMediaStreamSource(tStream),an=c.createAnalyser();s.connect(an);s.connect(c.destination);let arr=new Uint8Array(an.frequencyBinCount);mTimer=setInterval(()=>{an.getByteFrequencyData(arr);let v=arr.reduce((a,b)=>a+b,0)/arr.length;mbar.style.width=Math.min(100,v*3)+"%";},60);mtest.innerText="⏹ Остановить тест";mtest.className="r";}catch(e){alert("Микрофон: "+e.message);}}
 function stopMicTest(){if(mTimer){clearInterval(mTimer);mTimer=null;}mbar.style.width="0%";if(tStream){tStream.getTracks().forEach(t=>t.stop());tStream=null;}mtest.innerText="🎤 Тест микрофона";mtest.className="g";}
 function oset(){cu.innerText=me;al.innerHTML="";ac.forEach((a,idx)=>{let d=document.createElement("div");d.style.cssText="display:flex;justify-content:space-between;align-items:center;padding:6px;background:#0f172a;margin-bottom:4px;border-radius:6px;gap:4px";let sp=document.createElement("span");sp.style.flex="1";sp.innerText=a.u;d.appendChild(sp);if(a.u!==me){let b=document.createElement("button");b.style.cssText="width:auto;padding:2px 8px";b.innerText="Войти";b.onclick=()=>{set.style.display="none";go(a.u,a.p)};d.appendChild(b);let del=document.createElement("button");del.className="r";del.style.cssText="width:auto;padding:2px 8px";del.innerText="✖";del.onclick=()=>{ac.splice(idx,1);saveStore();oset();};d.appendChild(del);}al.appendChild(d);});set.style.display="flex";}
-function ds(){cl.innerHTML="";let sp=document.createElement("div");sp.className="it"+(ch==="__support__"?" act":"");sp.onclick=()=>op("__support__");sp.innerHTML='<span>🛠️</span><b>Поддержка RITULS</b>';cl.appendChild(sp);us.filter(k=>k!==me).forEach(k=>{let d=document.createElement("div");d.className="it"+(ch===k?" act":"");d.onclick=()=>op(k);d.innerHTML='<span class="dot '+(on.includes(k)?"on":"")+'"></span>'+k;cl.appendChild(d);});}
+function ds(){
+  cl.innerHTML = "";
+  let sp = document.createElement("div");
+  sp.className = "it" + (ch === "__support__" ? " act" : "");
+  sp.onclick = () => op("__support__");
+  sp.innerHTML = "<span>🛠️</span><b>Поддержка RITULS</b>";
+  cl.appendChild(sp);
+
+  let sb = document.createElement("div");
+  sb.id = "invSearchBox";
+  sb.style.cssText = "background:var(--c-input,#0ea5e9);border-radius:14px;padding:6px;margin:6px 0;display:flex;gap:5px;align-items:center";
+  let inp = document.createElement("input");
+  inp.id = "fNick";
+  inp.placeholder = "Никнейм";
+  inp.style.cssText = "flex:1;min-width:0;background:#0f172a;color:#fff;border:none;border-radius:10px;padding:7px 9px;font-size:12px;outline:none";
+  let btn = document.createElement("button");
+  btn.innerText = "➕";
+  btn.title = "Отправить заявку в контакты";
+  btn.style.cssText = "background:#2563eb;color:#fff;border:none;border-radius:10px;padding:7px 11px;cursor:pointer;font-weight:bold;width:auto;margin:0";
+  btn.onclick = () => { if(typeof sendFriendReq === "function") sendFriendReq(); };
+  sb.appendChild(inp);
+  sb.appendChild(btn);
+  cl.appendChild(sb);
+
+  let rt = document.createElement("div");
+  rt.id = "reqsChatTab";
+  rt.className = "it";
+  rt.style.cssText = "display:flex;align-items:center;justify-content:space-between";
+  let cnt = (window._incomingReqs && window._incomingReqs.length) ? window._incomingReqs.length : 0;
+  rt.innerHTML = "<span>🔔 Заявки в контакты</span><span id='reqsBadge' style='background:#ef4444;color:#fff;border-radius:99px;padding:2px 7px;font-size:11px;display:" + (cnt ? "inline-block" : "none") + "'>" + cnt + "</span>";
+  rt.onclick = () => { if(typeof openReqsChat === "function") openReqsChat(); };
+  cl.appendChild(rt);
+
+  us.filter(k => k !== me).forEach(k => {
+    let d = document.createElement("div");
+    d.className = "it" + (ch === k ? " act" : "");
+    d.onclick = () => op(k);
+    d.innerHTML = "<span class='dot " + (on.includes(k) ? "on" : "") + "'></span>" + k;
+    cl.appendChild(d);
+  });
+}
 function op(t){ch=t;clearRep();if(t==="__support__"){hd.innerText="🛠️ Поддержка RITULS";cbtns.style.display="none";bar.style.display="flex";supBar.style.display=(me==="ritulan"?"flex":"none");if(window.innerWidth<=650){side.classList.add("hid");main.classList.remove("hid");}ds();dm();return;}hd.innerText="Чат: "+t;cbtns.style.display="flex";bar.style.display="flex";supBar.style.display="none";if(window.innerWidth<=650){side.classList.add("hid");main.classList.remove("hid");}ds();dm();}
 function bk(){side.classList.remove("hid");main.classList.add("hid");ch="";}
 function goBackAndroid(){if(ctx.style.display==="flex"){hideCtx();return true;}if(delModal.style.display==="flex"){delModal.style.display="none";return true;}if(fwdModal.style.display==="flex"){fwdModal.style.display="none";return true;}if(set.style.display==="flex"){stopMicTest();set.style.display="none";return true;}if(call.style.display==="flex"){end(1);return true;}if(window.innerWidth<=650&&!main.classList.contains("hid")){bk();return true;}return false;}
@@ -366,6 +546,389 @@ setTimeout(()=>{if(!me)autoBoot();},400);
       };
     });
   }, 400);
+})();
+</script>
+
+    <script>
+    window.addFriend = function(){
+      const fn = document.getElementById('fNick').value.trim();
+      const fc = document.getElementById('fCode').value.trim();
+      if(!fn || !fc) return alert('Введи никнейм и код приглашения друга!');
+      if(typeof ws !== 'undefined' && ws && ws.readyState===1) ws.send(JSON.stringify({t:'add_friend',fn:fn,fc:fc}));
+    };
+    const _oldOnMsg = window.onmessage;
+    setInterval(()=>{
+      if(typeof ws !== 'undefined' && ws && !ws._invHooked){
+        ws._invHooked = true;
+        ws.addEventListener('message', ev=>{
+          try{
+            const d = JSON.parse(ev.data);
+            if(d.t === 'friend_res'){
+              if(d.ok){
+                alert('✅ Пользователь ' + d.fn + ' добавлен в твои контакты!');
+                document.getElementById('fNick').value = '';
+                document.getElementById('fCode').value = '';
+              } else {
+                alert('❌ ' + d.err);
+              }
+            }
+          }catch(e){}
+        });
+      }
+    }, 500);
+    </script>
+    
+<script id="rituls-key-js">
+window.saveMyKey = function(){
+  const k = document.getElementById('myContactKey').value.trim();
+  if(typeof ws !== 'undefined' && ws && ws.readyState===1){
+    ws.send(JSON.stringify({type:'set_key', key:k}));
+  }
+};
+setInterval(()=>{
+  if(window.ws && !ws._keyHooked){
+    ws._keyHooked = true;
+    ws.addEventListener('message', ev=>{
+      try{
+        const d = JSON.parse(ev.data);
+        if(d.type === 'my_key' || d.type === 'key_saved'){
+          const inp = document.getElementById('myContactKey');
+          if(inp) inp.value = d.key || '';
+          if(d.type === 'key_saved') alert('✅ Ключ контакта обновлён!');
+        }
+      }catch(e){}
+    });
+  }
+}, 400);
+</script>
+
+<script id="rituls-search-injector">
+(function(){
+  setInterval(()=>{
+    if(document.getElementById('invSearchBox')) return;
+    const all = document.querySelectorAll('#side div, #side button, #side span');
+    for(let el of all){
+      if(el.innerText && el.innerText.includes('Поддержка RITULS') && el.children.length <= 2){
+        const box = document.createElement('div');
+        box.id = 'invSearchBox';
+        box.style.cssText = 'background:var(--c-input,#0ea5e9);border-radius:16px;padding:6px;margin:8px 10px;display:flex;gap:5px;align-items:center;box-shadow:0 4px 12px rgba(0,0,0,0.25)';
+        box.innerHTML = '<input id="fNick" placeholder="Никнейм" style="background:#0f172a;color:#fff;border:none;border-radius:10px;padding:8px 10px;font-size:13px;outline:none">'
+          + '<button onclick="sendFriendReq()" style="background:#2563eb;color:#fff;border:none;border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:bold;font-size:14px" title="Отправить заявку в контакты">➕</button>';
+        const reqWrap = document.createElement('div');
+        reqWrap.id = 'friendReqsList';
+        box.insertAdjacentElement('afterend', reqWrap);
+        el.insertAdjacentElement('afterend', box);
+        break;
+      }
+    }
+  }, 300);
+})();
+</script>
+
+<script id="rituls-roblox-js">
+window._incomingReqs = [];
+window.sendFriendReq = function(){
+  const fn = document.getElementById('fNick').value.trim();
+  if(!fn) return alert('Введи никнейм пользователя!');
+  if(typeof ws !== 'undefined' && ws && ws.readyState===1){
+    ws.send(JSON.stringify({type:'send_req', fn:fn}));
+  }
+};
+window.ansFriendReq = function(from_u, accept){
+  if(typeof ws !== 'undefined' && ws && ws.readyState===1){
+    ws.send(JSON.stringify({type:'ans_req', from_u:from_u, accept:accept}));
+  }
+};
+window.renderReqsPanel = function(){
+  const pv = document.getElementById('reqsPanelView');
+  if(!pv) return;
+  if(!window._incomingReqs.length){
+    pv.innerHTML = '<div style="text-align:center;color:#e2e8f0;background:rgba(15,23,42,0.75);padding:20px;border-radius:14px;margin-top:20px;font-size:15px">Пока нет новых заявок в контакты</div>';
+    return;
+  }
+  pv.innerHTML = '<h3 style="margin:0 0 10px 0;color:#fff;background:rgba(15,23,42,0.8);padding:10px 14px;border-radius:12px">Входящие заявки в контакты</h3>' + window._incomingReqs.map(r =>
+    '<div class="req-card"><div><b>' + r + '</b> хочет добавить тебя в контакты</div>' +
+    '<div class="req-btns"><button style="background:#16a34a" onclick="ansFriendReq(\''+r+'\',true)">✅ Принять</button>' +
+    '<button style="background:#dc2626" onclick="ansFriendReq(\''+r+'\',false)">❌ Отклонить</button></div></div>'
+  ).join('');
+};
+
+window.openReqsChat = function(e){
+  if(e) e.stopPropagation();
+  if(typeof op === 'function') op('__reqs__');
+};
+
+const _origOp = window.op;
+if(typeof _origOp === 'function'){
+  window.op = function(target){
+    _origOp(target);
+    const mainArea = document.getElementById('main') || document.querySelector('.main');
+    if(!mainArea) return;
+    let pv = document.getElementById('reqsPanelView');
+    if(!pv){
+      pv = document.createElement('div');
+      pv.id = 'reqsPanelView';
+      mainArea.insertBefore(pv, mainArea.children[1] || null);
+    }
+    const msgsEl = document.getElementById('ms') || document.getElementById('msgs');
+    const barEl = document.getElementById('inb') || document.getElementById('bar') || mainArea.lastElementChild;
+    const supEl = document.getElementById('supb') || document.getElementById('supBar');
+
+    if(target === '__reqs__'){
+      if(msgsEl) msgsEl.style.display = 'none';
+      if(barEl && barEl.id !== 'reqsPanelView') barEl.style.display = 'none';
+      if(supEl) supEl.style.display = 'none';
+      pv.style.display = 'flex';
+      const hdr = mainArea.firstElementChild;
+      if(hdr){
+        const b = hdr.querySelector('b, span:not(#bk)');
+        if(b) b.innerText = '🔔 Заявки в контакты';
+      }
+      renderReqsPanel();
+      if(window.innerWidth <= 650){
+        try{ history.pushState({ritulsChat: '__reqs__'}, ''); }catch(err){}
+      }
+    } else {
+      pv.style.display = 'none';
+      if(msgsEl) msgsEl.style.display = '';
+      if(barEl && barEl.id !== 'reqsPanelView') barEl.style.display = 'flex';
+      if(supEl) supEl.style.display = (target === '__support__' && me === 'ritulan') ? '' : 'none';
+      if(window.innerWidth <= 650 && target){
+        try{ history.pushState({ritulsChat: target}, ''); }catch(err){}
+      }
+    }
+  };
+}
+
+// Страховка: прячем панель поддержки в обычных чатах и у не-админов
+setInterval(() => {
+  const supEl = document.getElementById('supb') || document.getElementById('supBar');
+  if(supEl && (typeof ch === 'undefined' || ch !== '__support__' || typeof me === 'undefined' || me !== 'ritulan')){
+    supEl.style.display = 'none';
+  }
+}, 300);
+
+window.addEventListener('popstate', function(){
+  if(window.innerWidth <= 650 && typeof main !== 'undefined' && main && !main.classList.contains('hid')){
+    main.classList.add('hid');
+    const sd = document.getElementById('side');
+    if(sd) sd.style.display = '';
+    const pv = document.getElementById('reqsPanelView');
+    if(pv) pv.style.display = 'none';
+  }
+});
+
+setInterval(()=>{
+  if(typeof ws !== 'undefined' && ws && !ws._rbHooked){
+    ws._rbHooked = true;
+    ws.addEventListener('message', ev=>{
+      try{
+        const d = JSON.parse(ev.data);
+        if(d.type === 'friend_res'){
+          alert((d.ok ? '✅ ' : '❌ ') + (d.msg || d.err));
+          if(d.ok && document.getElementById('fNick')) document.getElementById('fNick').value = '';
+        }
+        if(d.type === 'users' && Array.isArray(d.reqs)){
+          window._incomingReqs = d.reqs;
+          const badge = document.getElementById('reqsBadge');
+          if(badge){
+            badge.innerText = d.reqs.length;
+            badge.style.display = d.reqs.length ? 'inline-block' : 'none';
+          }
+          renderReqsPanel();
+        }
+      }catch(e){}
+    });
+  }
+}, 400);
+</script>
+
+<script id="rituls-del-contact">
+(function(){
+  function tryDelContact(el){
+    const item = el.closest('#cl .it');
+    if(!item || item.id === 'reqsChatTab' || item.innerText.includes('Поддержка RITULS')) return false;
+    const name = item.innerText.trim();
+    if(!name) return false;
+    if(confirm('Удалить ' + name + ' из контактов?')){
+      if(typeof ws !== 'undefined' && ws && ws.readyState === 1){
+        ws.send(JSON.stringify({type: 'del_contact', fn: name}));
+        if(typeof ch !== 'undefined' && ch === name) ch = '';
+      }
+    }
+    return true;
+  }
+  document.addEventListener('contextmenu', function(e){
+    if(tryDelContact(e.target)) e.preventDefault();
+  });
+  let touchTimer = null;
+  document.addEventListener('touchstart', function(e){
+    const item = e.target.closest('#cl .it');
+    if(item && item.id !== 'reqsChatTab' && !item.innerText.includes('Поддержка RITULS')){
+      touchTimer = setTimeout(() => tryDelContact(e.target), 550);
+    }
+  }, {passive: true});
+  document.addEventListener('touchend', () => { if(touchTimer) clearTimeout(touchTimer); });
+  document.addEventListener('touchmove', () => { if(touchTimer) clearTimeout(touchTimer); });
+})();
+</script>
+
+
+
+<script id="rituls-ring-notif">
+(function(){
+  if("Notification" in window && Notification.permission === "default"){
+    document.addEventListener("click", () => Notification.requestPermission(), {once: true});
+  }
+
+  let ringTimer = null;
+  let audioCtx = null;
+
+  function getCtx(){
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+
+  // Разблокировка звука при первом касании/клике
+  document.addEventListener("pointerdown", () => { try{ getCtx(); }catch(e){} }, {once: true});
+
+  // Мелодия входящего звонка
+  function playRingOnce(){
+    try{
+      const ctx = getCtx();
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.16);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.22, ctx.currentTime + idx * 0.16 + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + idx * 0.16);
+        osc.stop(ctx.currentTime + idx * 0.16 + 0.38);
+      });
+    }catch(e){}
+  }
+
+  // Короткий звук уведомления при новом сообщении
+  function playMsgSound(){
+    try{
+      const ctx = getCtx();
+      [880, 1174.66].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.09);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + idx * 0.09 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.09 + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + idx * 0.09);
+        osc.stop(ctx.currentTime + idx * 0.09 + 0.25);
+      });
+    }catch(e){}
+  }
+
+  window.startIncomingRing = function(callerName){
+    if(ringTimer) return;
+    playRingOnce();
+    ringTimer = setInterval(playRingOnce, 2200);
+    if(window.AndroidBridge && AndroidBridge.onIncomingCall){
+      try{ AndroidBridge.onIncomingCall(callerName || "Звонок"); }catch(e){}
+    }
+    showSysNotif("📞 Входящий звонок", "Вам звонит " + (callerName || "пользователь"), true);
+  };
+
+  window.stopIncomingRing = function(){
+    if(ringTimer){
+      clearInterval(ringTimer);
+      ringTimer = null;
+    }
+    if(window.AndroidBridge && AndroidBridge.stopCallRing){
+      try{ AndroidBridge.stopCallRing(); }catch(e){}
+    }
+  };
+
+  function showSysNotif(title, body, isCall){
+    if(window.AndroidBridge && AndroidBridge.showNotification){
+      try{ AndroidBridge.showNotification(title, body, !!isCall); }catch(e){}
+    }
+    if("Notification" in window && Notification.permission === "granted"){
+      if(document.hidden || isCall){
+        const n = new Notification(title, { body: body, tag: isCall ? "rituls-call" : "rituls-msg", renotify: true });
+        n.onclick = () => { window.focus(); n.close(); };
+      }
+    }
+  }
+
+  setInterval(() => {
+    if(typeof ws !== "undefined" && ws && !ws._ringHooked){
+      ws._ringHooked = true;
+      ws.addEventListener("message", ev => {
+        try{
+          const d = JSON.parse(ev.data);
+          // Входящий звонок (в твоём коде отправитель — d.s)
+          if(d.type === "offer" && d.s && d.s !== me){
+            window.startIncomingRing(d.s);
+          }
+          // Завершение или отклонение звонка
+          if(d.type === "bye" || d.type === "hangup" || d.type === "reject"){
+            window.stopIncomingRing();
+          }
+          // Новое сообщение (в твоём коде отправитель — d.s, текст — d.m, файл — d.f)
+          if(d.type === "msg" && d.s && d.s !== me){
+            playMsgSound();
+            if(document.hidden || (typeof ch !== "undefined" && ch !== d.s)){
+              const txt = d.m || (d.f ? "📎 Файл / медиа" : "Новое сообщение");
+              showSysNotif("💬 " + d.s, txt, false);
+            }
+          }
+        }catch(e){}
+      });
+    }
+    const callOv = document.getElementById("call");
+    if(callOv && getComputedStyle(callOv).display === "none" && ringTimer){
+      window.stopIncomingRing();
+    }
+  }, 300);
+
+  document.addEventListener("click", e => {
+    const btn = e.target.closest("button");
+    if(!btn) return;
+    const t = (btn.innerText || "").toLowerCase();
+    if(t.includes("ответить") || t.includes("принять") || t.includes("сброс") || t.includes("отклон") || t.includes("заверш")){
+      window.stopIncomingRing();
+    }
+  }, true);
+})();
+</script>
+
+<script id="rituls-web-downloads">
+(function(){
+  // Проверяем: если это уже установленный APK (file:// или AndroidBridge) или EXE (pywebview) — ничего не показываем
+  const isInstalledApp = (
+    location.protocol === 'file:' ||
+    typeof window.AndroidBridge !== 'undefined' ||
+    typeof window.pywebview !== 'undefined' ||
+    navigator.userAgent.includes('wv')
+  );
+  if(isInstalledApp) return;
+
+  const logBox = document.querySelector('#log > div, #log .box');
+  if(!logBox) return;
+
+  const wrap = document.createElement('div');
+  wrap.id = 'webDownloadBtns';
+  wrap.style.cssText = 'margin-top:12px;padding-top:10px;border-top:1px solid #334155;display:flex;gap:8px;width:100%';
+  wrap.innerHTML =
+    '<a href="/RITULS.exe" download style="flex:1;text-align:center;background:#1e293b;border:1px solid #475569;color:#fff;text-decoration:none;padding:8px 6px;border-radius:10px;font-size:12px;font-weight:bold">💻 Скачать ПК</a>' +
+    '<a href="/RITULS.apk" download style="flex:1;text-align:center;background:#16a34a;color:#fff;text-decoration:none;padding:8px 6px;border-radius:10px;font-size:12px;font-weight:bold">📱 Скачать Android</a>';
+  logBox.appendChild(wrap);
 })();
 </script>
 </body></html>
